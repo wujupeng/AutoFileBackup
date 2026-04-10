@@ -1,0 +1,375 @@
+@page "/users"
+@rendermode RenderMode.InteractiveServer
+@using CiiSysBkTool.Server.Services
+@using CiiSysBkTool.Shared
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Roles = "Admin")]
+@inject UserService UserService
+@inject UiActionStore ActionStore
+@inject NavigationManager Nav
+
+<PageTitle>User Management</PageTitle>
+
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-0"><i class="bi bi-people-fill me-2"></i>User Management</h2>
+            <small class="text-muted">Manage system access and roles</small>
+        </div>
+        <button class="btn btn-primary shadow-sm" @onclick="OpenCreateModal">
+            <i class="bi bi-person-plus-fill me-1"></i> Add User
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(actionMessage))
+    {
+        <div class="alert alert-@actionMessageType d-flex align-items-center mb-3">
+            <i class="bi @(actionMessageType == "success" ? "bi-check-circle" : "bi-exclamation-triangle") me-2"></i>
+            <div>@actionMessage</div>
+            <button type="button" class="btn-close ms-auto" @onclick="ClearActionMessage"></button>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Username</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in users)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-bold">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-circle me-3 @(user.IsActive ? "bg-primary-subtle text-primary" : "bg-secondary-subtle text-secondary")">
+                                            @user.Username.Substring(0, 1).ToUpper()
+                                        </div>
+                                        @user.Username
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge @(user.Role == "Admin" ? "bg-warning text-dark" : "bg-info") rounded-pill">@user.Role</span>
+                                </td>
+                                <td>
+                                    @if (user.IsActive)
+                                    {
+                                        <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger"><i class="bi bi-x-circle-fill me-1"></i>Disabled</span>
+                                    }
+                                </td>
+                                <td class="text-muted small">@user.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group">
+                                        @{
+                                            var passwordKey = ActionKey("user-password", user.Username);
+                                            var statusKey = ActionKey("user-status", user.Username);
+                                            var passwordState = ActionStore.Get(passwordKey);
+                                            var statusState = ActionStore.Get(statusKey);
+                                        }
+                                        <button class="btn btn-outline-secondary btn-sm" @onclick="() => OpenPasswordModal(user)" title="Change Password">
+                                            <i class="bi bi-key"></i>
+                                        </button>
+                                        @if (user.Username != "admin")
+                                        {
+                                            <button class="btn @(user.IsActive ? "btn-outline-danger" : "btn-outline-success") btn-sm" 
+                                                    @onclick="() => ToggleStatus(user)" 
+                                                    disabled="@statusState.IsLoading"
+                                                    title="@(user.IsActive ? "Disable Account" : "Enable Account")">
+                                                @if (statusState.ShowSpinner)
+                                                {
+                                                    <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                                }
+                                                <i class="bi @(user.IsActive ? "bi-person-slash" : "bi-person-check")"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Create User Modal *@
+@if (showCreateModal)
+{
+    <div class="modal fade show" style="display: block; background-color: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold">Create New User</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModals"></button>
+                </div>
+                <div class="modal-body p-4">
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger mb-3">@errorMessage</div>
+                    }
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Username</label>
+                        <input type="text" class="form-control" @bind="newUsername" placeholder="e.g. jsmith" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Password</label>
+                        <input type="password" class="form-control" @bind="newPassword" placeholder="Minimum 6 characters" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Role</label>
+                        <select class="form-select" @bind="newRole">
+                            <option value="User">User (View Only)</option>
+                            <option value="Admin">Admin (Full Access)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0 pb-4 pe-4">
+                    <button type="button" class="btn btn-light" @onclick="CloseModals">Cancel</button>
+                    @{
+                        var createKey = ActionKey("user-create");
+                        var createState = ActionStore.Get(createKey);
+                    }
+                    <button type="button" class="btn btn-primary px-4" @onclick="CreateUser" disabled="@createState.IsLoading">
+                        @if (createState.ShowSpinner)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        }
+                        Create Account
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* Change Password Modal *@
+@if (showPasswordModal)
+{
+    <div class="modal fade show" style="display: block; background-color: rgba(0,0,0,0.5);" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold">Change Password: @selectedUser?.Username</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModals"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">New Password</label>
+                        <input type="password" class="form-control" @bind="newPassword" />
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0 pb-4 pe-4">
+                    <button type="button" class="btn btn-light" @onclick="CloseModals">Cancel</button>
+                    @{
+                        var updateKey = ActionKey("user-password-update");
+                        var updateState = ActionStore.Get(updateKey);
+                    }
+                    <button type="button" class="btn btn-warning px-4" @onclick="UpdatePassword" disabled="@updateState.IsLoading">
+                        @if (updateState.ShowSpinner)
+                        {
+                            <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        }
+                        Update Password
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .avatar-circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+</style>
+
+@code {
+    private List<UserAccount> users = new();
+    private string actionMessage = "";
+    private string actionMessageType = "info";
+    private CancellationTokenSource? actionMessageCts;
+    
+    // Modal State
+    private bool showCreateModal = false;
+    private bool showPasswordModal = false;
+    private UserAccount? selectedUser;
+    
+    // Form Fields
+    private string newUsername = "";
+    private string newPassword = "";
+    private string newRole = "User";
+    private string errorMessage = "";
+
+    protected override void OnInitialized()
+    {
+        LoadUsers();
+    }
+
+    private string ActionKey(string action, string? id = null)
+    {
+        return string.IsNullOrWhiteSpace(id) ? action : $"{action}:{id}";
+    }
+
+    private void ClearActionMessage()
+    {
+        actionMessage = "";
+        actionMessageType = "info";
+        actionMessageCts?.Cancel();
+    }
+
+    private void SetActionMessage(string message, string type)
+    {
+        actionMessage = message;
+        actionMessageType = type;
+        actionMessageCts?.Cancel();
+        actionMessageCts = new CancellationTokenSource();
+        var token = actionMessageCts.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(5000, token);
+                if (!token.IsCancellationRequested)
+                {
+                    actionMessage = "";
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+            catch
+            {
+            }
+        }, token);
+    }
+
+    private async Task RunAction(string key, Func<Task> action, string? successMessage, string? failureMessage)
+    {
+        ActionStore.Begin(key);
+        var spinnerCts = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(500, spinnerCts.Token);
+                if (!spinnerCts.Token.IsCancellationRequested)
+                {
+                    ActionStore.MarkSpinner(key);
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+            catch
+            {
+            }
+        }, spinnerCts.Token);
+
+        try
+        {
+            await action();
+            if (!string.IsNullOrWhiteSpace(successMessage))
+            {
+                SetActionMessage(successMessage, "success");
+            }
+        }
+        catch (Exception ex)
+        {
+            ActionStore.Get(key).LastError = ex.Message;
+            SetActionMessage(string.IsNullOrWhiteSpace(failureMessage) ? ex.Message : failureMessage, "danger");
+        }
+        finally
+        {
+            spinnerCts.Cancel();
+            ActionStore.End(key);
+        }
+    }
+
+    private void LoadUsers()
+    {
+        users = UserService.GetAllUsers();
+    }
+
+    private void OpenCreateModal()
+    {
+        newUsername = "";
+        newPassword = "";
+        newRole = "User";
+        errorMessage = "";
+        showCreateModal = true;
+    }
+
+    private void OpenPasswordModal(UserAccount user)
+    {
+        selectedUser = user;
+        newPassword = "";
+        showPasswordModal = true;
+    }
+
+    private void CloseModals()
+    {
+        showCreateModal = false;
+        showPasswordModal = false;
+        selectedUser = null;
+    }
+
+    private async Task CreateUser()
+    {
+        if (string.IsNullOrWhiteSpace(newUsername) || string.IsNullOrWhiteSpace(newPassword))
+        {
+            errorMessage = "Username and password are required.";
+            return;
+        }
+        errorMessage = "";
+        await RunAction(ActionKey("user-create"), async () =>
+        {
+            if (!UserService.CreateUser(newUsername, newPassword, newRole))
+            {
+                errorMessage = "Username already exists.";
+                throw new Exception(errorMessage);
+            }
+            LoadUsers();
+            CloseModals();
+            await InvokeAsync(StateHasChanged);
+        }, "用户已创建", "用户创建失败");
+    }
+
+    private async Task UpdatePassword()
+    {
+        if (selectedUser != null && !string.IsNullOrWhiteSpace(newPassword))
+        {
+            await RunAction(ActionKey("user-password-update"), async () =>
+            {
+                UserService.UpdatePassword(selectedUser.Username, newPassword);
+                CloseModals();
+                await InvokeAsync(StateHasChanged);
+            }, "密码已更新", "密码更新失败");
+        }
+    }
+
+    private async Task ToggleStatus(UserAccount user)
+    {
+        await RunAction(ActionKey("user-status", user.Username), async () =>
+        {
+            if (UserService.ToggleUserStatus(user.Username))
+            {
+                LoadUsers();
+                await InvokeAsync(StateHasChanged);
+            }
+        }, "状态已更新", "状态更新失败");
+    }
+}

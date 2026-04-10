@@ -1,0 +1,376 @@
+@inject IConfiguration Configuration
+@{
+    var assetVersion = Configuration["AppVersion"] ?? "0";
+}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css?v=@assetVersion" onerror="this.href='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css';" />
+    <link href="css/site.css?v=@assetVersion" rel="stylesheet" />
+    <HeadOutlet />
+</head>
+
+<body>
+    <Routes />
+    <script src="_framework/blazor.web.js"></script>
+    <script src="lib/bootstrap/bootstrap.bundle.min.js?v=@assetVersion" onerror="this.src='https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js';"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        window.downloadFileFromStream = async (fileName, contentStreamReference) => {
+            const arrayBuffer = await contentStreamReference.arrayBuffer();
+            const blob = new Blob([arrayBuffer]);
+            const url = URL.createObjectURL(blob);
+            const anchorElement = document.createElement('a');
+            anchorElement.href = url;
+            anchorElement.download = fileName ?? '';
+            anchorElement.click();
+            anchorElement.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        window.printElement = (elementId) => {
+            var content = document.getElementById(elementId).innerHTML;
+            var mywindow = window.open('', 'PRINT', 'height=600,width=800');
+
+            mywindow.document.write('<html><head><title>' + document.title  + '</title>');
+            mywindow.document.write('<link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css?v=@assetVersion" onerror="this.href=\'https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css\';" />');
+            mywindow.document.write('<link href="css/site.css?v=@assetVersion" rel="stylesheet" />');
+            mywindow.document.write('</head><body >');
+            mywindow.document.write(content);
+            mywindow.document.write('</body></html>');
+
+            mywindow.document.close(); // necessary for IE >= 10
+            mywindow.focus(); // necessary for IE >= 10*/
+
+            setTimeout(function () {
+                mywindow.print();
+                mywindow.close();
+            }, 1000); // Wait for styles to load
+
+            return true;
+        }
+
+        window.renderDiskChart = (canvasId, used, free) => {
+            const ctx = document.getElementById(canvasId);
+            if (ctx.chart) {
+                ctx.chart.destroy();
+            }
+            ctx.chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Used', 'Free'],
+                    datasets: [{
+                        data: [used, free],
+                        backgroundColor: ['#dc3545', '#198754'],
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        }
+                    }
+                }
+            });
+        }
+
+        const consoleAutoScrollMap = new WeakMap();
+        const consoleAutoScrollTimers = new WeakMap();
+
+        const getScrollableAncestors = (el) => {
+            const list = [];
+            let node = el;
+            while (node && node !== document.body) {
+                const style = getComputedStyle(node);
+                if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && node.scrollHeight > node.clientHeight) {
+                    list.push(node);
+                }
+                node = node.parentElement;
+            }
+            list.push(document.scrollingElement || document.documentElement);
+            return list;
+        };
+
+        const isAtBottom = (el) => {
+            if (!el) return false;
+            const diff = el.scrollHeight - (el.scrollTop + el.clientHeight);
+            return diff <= 4;
+        };
+
+        const scheduleConsoleScroll = (container, anchor) => {
+            const existing = consoleAutoScrollTimers.get(container);
+            if (existing) {
+                clearTimeout(existing);
+            }
+            let count = 0;
+            const run = () => {
+                const ancestors = getScrollableAncestors(container);
+                container.scrollTop = container.scrollHeight + 10000;
+                ancestors.forEach(p => {
+                    if (p) p.scrollTop = p.scrollHeight + 10000;
+                });
+                anchor.scrollIntoView({ block: 'end', inline: 'nearest' });
+                count += 1;
+                if (!isAtBottom(container) && count < 20) {
+                    const id = setTimeout(run, 100);
+                    consoleAutoScrollTimers.set(container, id);
+                } else {
+                    consoleAutoScrollTimers.delete(container);
+                }
+            };
+            run();
+        };
+
+        window.scrollConsoleToEnd = (container, anchor) => {
+            if (!container || !anchor) return;
+            requestAnimationFrame(() => {
+                scheduleConsoleScroll(container, anchor);
+            });
+        }
+
+        window.initConsoleAutoScroll = (container, anchor) => {
+            if (!container || !anchor) return;
+            if (consoleAutoScrollMap.has(container)) return;
+            const doScroll = () => {
+                scheduleConsoleScroll(container, anchor);
+            };
+            const observer = new MutationObserver(() => {
+                doScroll();
+            });
+            observer.observe(container, { childList: true, subtree: true, characterData: true });
+            let resizeObserver = null;
+            if (typeof ResizeObserver !== "undefined") {
+                resizeObserver = new ResizeObserver(() => {
+                    doScroll();
+                });
+                resizeObserver.observe(container);
+            }
+            consoleAutoScrollMap.set(container, { observer, resizeObserver });
+            requestAnimationFrame(() => {
+                doScroll();
+            });
+        }
+
+        window.disposeConsoleAutoScroll = (container) => {
+            if (!container) return;
+            const entry = consoleAutoScrollMap.get(container);
+            if (!entry) return;
+            entry.observer.disconnect();
+            if (entry.resizeObserver) {
+                entry.resizeObserver.disconnect();
+            }
+            consoleAutoScrollMap.delete(container);
+            const timer = consoleAutoScrollTimers.get(container);
+            if (timer) {
+                clearTimeout(timer);
+                consoleAutoScrollTimers.delete(container);
+            }
+        }
+
+        window.remoteStream = {
+            start: (imgId, directUrl, relayUrl, dotNetRef) => {
+                if (!imgId || !relayUrl) return;
+                if (!window.__remoteStreamSockets) {
+                    window.__remoteStreamSockets = {};
+                }
+                if (!window.__remoteStreamControllers) {
+                    window.__remoteStreamControllers = {};
+                }
+                if (window.__remoteStreamSockets[imgId]) {
+                    try { window.__remoteStreamSockets[imgId].close(); } catch { }
+                    delete window.__remoteStreamSockets[imgId];
+                }
+                if (window.__remoteStreamControllers[imgId]) {
+                    const ctrl = window.__remoteStreamControllers[imgId];
+                    if (ctrl.fallbackTimer) {
+                        clearTimeout(ctrl.fallbackTimer);
+                    }
+                    delete window.__remoteStreamControllers[imgId];
+                }
+                const img = document.getElementById(imgId);
+                if (!img) return;
+                const notifyMode = (mode, reason) => {
+                    if (!dotNetRef) return;
+                    dotNetRef.invokeMethodAsync("OnRemoteStreamModeChanged", mode, reason || "").catch(() => { });
+                };
+                const state = { active: null, receivedFrame: false, fallbackTimer: null, connectTimer: null, fallbacking: false, stopping: false };
+                window.__remoteStreamControllers[imgId] = state;
+                const renderFrame = (data) => {
+                    const blob = new Blob([data], { type: "image/jpeg" });
+                    const url = URL.createObjectURL(blob);
+                    const prev = img.dataset.url;
+                    img.src = url;
+                    if (prev) URL.revokeObjectURL(prev);
+                    img.dataset.url = url;
+                    if (!state.receivedFrame) {
+                        notifyMode(state.active, state.active === "direct" ? "直连已建立，画面直传中" : "已通过中转链路接收画面");
+                    }
+                    state.receivedFrame = true;
+                };
+                const cleanupSocket = (socket) => {
+                    try { socket.close(); } catch { }
+                };
+                const connect = (url, mode, canFallback, reason) => {
+                    if (!url) return;
+                    const socket = new WebSocket(url);
+                    socket.binaryType = "arraybuffer";
+                    window.__remoteStreamSockets[imgId] = socket;
+                    state.active = mode;
+                    state.receivedFrame = false;
+                    state.fallbacking = false;
+                    if (state.connectTimer) {
+                        clearTimeout(state.connectTimer);
+                        state.connectTimer = null;
+                    }
+                    notifyMode(mode === "direct" ? "connecting-direct" : "connecting-relay", reason || (mode === "direct" ? "正在尝试直连..." : "正在连接中转..."));
+                    const fallbackToRelay = (fallbackReason) => {
+                        if (state.stopping || state.active !== mode || state.fallbacking || !canFallback) return;
+                        state.fallbacking = true;
+                        if (state.connectTimer) {
+                            clearTimeout(state.connectTimer);
+                            state.connectTimer = null;
+                        }
+                        if (state.fallbackTimer) {
+                            clearTimeout(state.fallbackTimer);
+                            state.fallbackTimer = null;
+                        }
+                        cleanupSocket(socket);
+                        connect(relayUrl, "relay", false, fallbackReason);
+                    };
+                    if (canFallback) {
+                        state.connectTimer = setTimeout(() => {
+                            if (state.stopping || state.active !== mode || state.receivedFrame) return;
+                            fallbackToRelay("直连握手超时，已回退中转");
+                        }, 1800);
+                    }
+                    socket.onmessage = (e) => {
+                        renderFrame(e.data);
+                    };
+                    socket.onopen = () => {
+                        if (state.connectTimer) {
+                            clearTimeout(state.connectTimer);
+                            state.connectTimer = null;
+                        }
+                        if (canFallback) {
+                            state.fallbackTimer = setTimeout(() => {
+                                if (!state.receivedFrame && state.active === mode) {
+                                    fallbackToRelay("因 3 秒未首帧已回退中转");
+                                }
+                            }, 3000);
+                        }
+                    };
+                    socket.onerror = () => {
+                        if (state.stopping) return;
+                        if (canFallback && state.active === mode) {
+                            fallbackToRelay("直连连接失败，已回退中转");
+                            return;
+                        }
+                        if (state.active === mode) {
+                            notifyMode("error", "中转连接异常，请稍后重试");
+                        }
+                    };
+                    socket.onclose = () => {
+                        if (state.connectTimer) {
+                            clearTimeout(state.connectTimer);
+                            state.connectTimer = null;
+                        }
+                        if (state.fallbackTimer) {
+                            clearTimeout(state.fallbackTimer);
+                            state.fallbackTimer = null;
+                        }
+                        if (state.stopping) {
+                            notifyMode("stopped", "已停止远控");
+                            return;
+                        }
+                        if (canFallback && state.active === mode && !state.fallbacking) {
+                            fallbackToRelay("直连连接已关闭，已回退中转");
+                            return;
+                        }
+                        if (state.active === mode) {
+                            const prev = img.dataset.url;
+                            if (prev) {
+                                URL.revokeObjectURL(prev);
+                                delete img.dataset.url;
+                            }
+                            notifyMode("stopped", "连接已关闭");
+                        }
+                    };
+                };
+                if (directUrl) {
+                    connect(directUrl, "direct", true, "优先尝试直连");
+                } else {
+                    connect(relayUrl, "relay", false, "当前环境不支持直连，使用中转");
+                }
+            },
+            stop: (imgId, dotNetRef) => {
+                const map = window.__remoteStreamSockets;
+                if (dotNetRef) {
+                    dotNetRef.invokeMethodAsync("OnRemoteStreamModeChanged", "stopped", "已停止远控").catch(() => { });
+                }
+                const ctrlMap = window.__remoteStreamControllers;
+                if (ctrlMap && ctrlMap[imgId]) {
+                    ctrlMap[imgId].stopping = true;
+                }
+                if (map && map[imgId]) {
+                    try { map[imgId].close(); } catch { }
+                    delete map[imgId];
+                }
+                if (ctrlMap && ctrlMap[imgId]) {
+                    const ctrl = ctrlMap[imgId];
+                    if (ctrl.connectTimer) {
+                        clearTimeout(ctrl.connectTimer);
+                    }
+                    if (ctrl.fallbackTimer) {
+                        clearTimeout(ctrl.fallbackTimer);
+                    }
+                    delete ctrlMap[imgId];
+                }
+            },
+            getImageMetrics: (imgId) => {
+                const img = document.getElementById(imgId);
+                if (!img) return { clientWidth: 0, clientHeight: 0, contentWidth: 0, contentHeight: 0, offsetLeft: 0, offsetTop: 0, naturalWidth: 0, naturalHeight: 0 };
+                const clientWidth = img.clientWidth || 0;
+                const clientHeight = img.clientHeight || 0;
+                const naturalWidth = img.naturalWidth || 0;
+                const naturalHeight = img.naturalHeight || 0;
+                if (clientWidth === 0 || clientHeight === 0) {
+                    return { clientWidth, clientHeight, contentWidth: 0, contentHeight: 0, offsetLeft: 0, offsetTop: 0, naturalWidth: 0, naturalHeight: 0 };
+                }
+                const effectiveNaturalWidth = naturalWidth > 0 ? naturalWidth : clientWidth;
+                const effectiveNaturalHeight = naturalHeight > 0 ? naturalHeight : clientHeight;
+                const scale = Math.min(clientWidth / effectiveNaturalWidth, clientHeight / effectiveNaturalHeight);
+                const contentWidth = effectiveNaturalWidth * scale;
+                const contentHeight = effectiveNaturalHeight * scale;
+                const offsetLeft = (clientWidth - contentWidth) / 2;
+                const offsetTop = (clientHeight - contentHeight) / 2;
+                return { clientWidth, clientHeight, contentWidth, contentHeight, offsetLeft, offsetTop, naturalWidth: effectiveNaturalWidth, naturalHeight: effectiveNaturalHeight };
+            },
+            focusImage: (imgId) => {
+                const img = document.getElementById(imgId);
+                if (img && typeof img.focus === "function") {
+                    img.focus();
+                }
+            },
+            requestFullscreen: (elementId) => {
+                const el = document.getElementById(elementId);
+                if (!el) return;
+                if (document.fullscreenElement) {
+                    document.exitFullscreen();
+                    return;
+                }
+                if (el.requestFullscreen) {
+                    el.requestFullscreen();
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>

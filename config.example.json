@@ -1,0 +1,13 @@
+{
+  "deploy": {
+    "serverIp": "your-server-ip",
+    "serverUser": "debian",
+    "remotePath": "/home/debian/autofilesystem",
+    "mysqlRootPassword": "ChangeMe_Strong_Password_123!",
+    "mysqlAllowedHost": "10.0.0.%",
+    "mysqlAllowedCidr": "10.0.0.0/24"
+  },
+  "client": {
+    "serverUrl": "http://your-server-ip:35001/backuphub"
+  }
+}

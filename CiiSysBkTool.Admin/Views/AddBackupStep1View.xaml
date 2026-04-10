@@ -1,0 +1,87 @@
+<UserControl x:Class="CiiSysBkTool.Admin.Views.AddBackupStep1View"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="600" d:DesignWidth="800">
+    <UserControl.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="BorderBrush" Value="#E5E7EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Margin" Value="0,5,0,20"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" 
+                                BorderBrush="{TemplateBinding BorderBrush}" 
+                                BorderThickness="{TemplateBinding BorderThickness}" 
+                                CornerRadius="4">
+                            <ScrollViewer x:Name="PART_ContentHost"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBlock" x:Key="LabelStyle">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="#333"/>
+        </Style>
+        
+        <Style TargetType="ComboBox">
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="BorderBrush" Value="#E5E7EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Margin" Value="0,5,0,20"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="50,20" MaxWidth="600" HorizontalAlignment="Center">
+            
+            <TextBlock Text="常规设置" FontSize="24" FontWeight="Bold" Margin="0,0,0,30" HorizontalAlignment="Center"/>
+
+            <TextBlock Text="备份名称 *" Style="{StaticResource LabelStyle}"/>
+            <TextBox Text="" Tag="你的备份名称"/>
+
+            <TextBlock Text="备份描述" Style="{StaticResource LabelStyle}"/>
+            <TextBox Text="" Tag="你的备份描述内容"/>
+
+            <TextBlock Text="加密方式" Style="{StaticResource LabelStyle}"/>
+            <ComboBox SelectedIndex="0">
+                <ComboBoxItem Content="内置的 AES-256 加密方式"/>
+                <ComboBoxItem Content="外部的 GNU Privacy Guard"/>
+                <ComboBoxItem Content="None"/>
+            </ComboBox>
+
+            <TextBlock Text="创建加密密码 *" Style="{StaticResource LabelStyle}"/>
+            <TextBox Text="0KaH+jBl2Lha_a?E"/>
+            
+            <!-- Strength Indicator -->
+            <ProgressBar Value="100" Height="5" Foreground="#10B981" Background="#E5E7EB" BorderThickness="0" Margin="0,-15,0,15"/>
+
+            <TextBox Text="0KaH+jBl2Lha_a?E"/>
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                <Button Content="👁 Hide" Padding="10,5" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,0,10,0"/>
+                <Button Content="🔑 生成密码" Padding="10,5" Background="White" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,0,10,0"/>
+                <Button Content="📋 复制密码" Padding="10,5" Background="White" BorderBrush="#E5E7EB" BorderThickness="1"/>
+            </StackPanel>
+
+            <Border Background="#F9FAFB" BorderBrush="#F3F4F6" BorderThickness="1" Padding="15" CornerRadius="4" Margin="0,0,0,30">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="❓" Margin="0,0,10,0"/>
+                    <TextBlock Text="提示: 务必保存好您的密码。如果您丢失了它，您将无法访问您的备份。" TextWrapping="Wrap" Width="500" Foreground="#555"/>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

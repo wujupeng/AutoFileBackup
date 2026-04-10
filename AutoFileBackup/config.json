@@ -1,0 +1,12 @@
+{
+  "SourcePath": "",
+  "DestinationPath": "",
+  "SourceType": 1,
+  "Username": "",
+  "Password": "",
+  "FrequencyMinutes": 10,
+  "Incremental": true,
+  "AutoStart": false,
+  "Language": "en",
+  "ServerUrl": "http://your-server-ip:35001/backupHub"
+}

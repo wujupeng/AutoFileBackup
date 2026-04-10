@@ -1,0 +1,178 @@
+@using CiiSysBkTool.Shared
+@using Microsoft.AspNetCore.SignalR
+@using CiiSysBkTool.Server.Hubs
+@inject IHubContext<BackupHub> HubContext
+
+<div class="modal fade show" style="display: block; background-color: rgba(0,0,0,0.5);" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">@((Job == null) ? "Create New Task" : "Edit Task") - @Agent.MachineName</h5>
+                <button type="button" class="btn-close" @onclick="OnClose"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Task Name</label>
+                    <input type="text" class="form-control" @bind="model.Name" placeholder="My Backup Task" disabled="@isReadOnly" />
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label class="form-label">Source Path</label>
+                            <input type="text" class="form-control" @bind="model.SourcePath" placeholder="C:\Data" disabled="@isReadOnly" />
+                            <small class="text-muted">Use ; to separate multiple paths</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label">Source Type</label>
+                            <select class="form-select" @bind="model.SourceType" disabled="@isReadOnly">
+                                <option value="1">Folder</option>
+                                <option value="0">File</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Destination Path</label>
+                    <input type="text" class="form-control" @bind="model.DestinationPath" placeholder="D:\Backups or \\Server\Share" disabled="@isReadOnly" />
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Network User (Optional)</label>
+                            <input type="text" class="form-control" @bind="model.Username" disabled="@isReadOnly" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Network Password (Optional)</label>
+                            <input type="password" class="form-control" @bind="model.Password" disabled="@isReadOnly" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row align-items-end">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Frequency (Minutes)</label>
+                            <input type="number" class="form-control" @bind="model.FrequencyMinutes" min="1" disabled="@isReadOnly" />
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" @bind="model.Incremental" id="chkInc" disabled="@isReadOnly">
+                                <label class="form-check-label" for="chkInc">
+                                    Incremental Backup
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" @bind="model.AutoStart" id="chkAutoStart" disabled="@isReadOnly">
+                        <label class="form-check-label" for="chkAutoStart">
+                            Run on startup
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" @onclick="OnClose">Cancel</button>
+                <button type="button" class="btn btn-primary" @onclick="SaveTask" disabled="@(isSaving || isReadOnly)">
+                    @if (isSaving)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    }
+                    Save Task
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public AgentInfo Agent { get; set; } = new();
+    [Parameter] public BackupJob? Job { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private BackupJob model = new();
+    private bool isSaving;
+    private bool isReadOnly => Job?.IsRunning == true;
+
+    protected override void OnInitialized()
+    {
+        if (Job != null)
+        {
+            // Clone job to avoid direct mutation
+            model = new BackupJob
+            {
+                Id = Job.Id,
+                Name = Job.Name,
+                SourcePath = Job.SourcePath,
+                DestinationPath = Job.DestinationPath,
+                Username = Job.Username,
+                Password = Job.Password,
+                FrequencyMinutes = Job.FrequencyMinutes,
+                Incremental = Job.Incremental,
+                SourceType = Job.SourceType,
+                AutoStart = Job.AutoStart,
+                IsRunning = Job.IsRunning
+            };
+        }
+        else
+        {
+            model = new BackupJob
+            {
+                Name = "New Task",
+                FrequencyMinutes = 60
+            };
+        }
+    }
+
+    private async Task SaveTask()
+    {
+        if (isReadOnly) return;
+        if (string.IsNullOrWhiteSpace(model.Name) || string.IsNullOrWhiteSpace(model.SourcePath) || string.IsNullOrWhiteSpace(model.DestinationPath))
+        {
+            return; // Validation failed
+        }
+        if (isSaving) return;
+        isSaving = true;
+        await InvokeAsync(StateHasChanged);
+
+        string method = (Job == null) ? "CreateTask" : "UpdateTask";
+        
+        try
+        {
+            // bool success = await HubContext.Clients.Client(Agent.ConnectionId).InvokeAsync<bool>(method, model);
+            await HubContext.Clients.Client(Agent.ConnectionId).SendAsync(method, model);
+            bool success = true; // Optimistic assumption for now
+            
+            if (success)
+            {
+                await OnClose.InvokeAsync();
+            }
+            else
+            {
+                // Show error? For now just close or log
+                Console.WriteLine("Task save failed on client.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving task: {ex.Message}");
+        }
+        finally
+        {
+            isSaving = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+}

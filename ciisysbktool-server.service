@@ -1,0 +1,22 @@
+[Unit]
+Description=CiiSysBkTool Server
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/ciisysbktool/server
+# 使用独立发布的可执行文件，无需系统安装 dotnet
+ExecStart=/opt/ciisysbktool/server/CiiSysBkTool.Server
+Restart=always
+# Restart service after 10 seconds if it crashes
+RestartSec=10
+KillSignal=SIGINT
+SyslogIdentifier=ciisysbktool
+User=root
+# 生产环境配置
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Environment=ASPNETCORE_URLS=http://0.0.0.0:5000
+# 解决缺少 libicu 依赖的问题
+Environment=DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+
+[Install]
+WantedBy=multi-user.target

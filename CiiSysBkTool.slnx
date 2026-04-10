@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="CiiSysBkTool.Admin/CiiSysBkTool.Admin.csproj" />
+  <Project Path="CiiSysBkTool.Agent/CiiSysBkTool.Agent.csproj" />
+  <Project Path="CiiSysBkTool.Server/CiiSysBkTool.Server.csproj" />
+  <Project Path="CiiSysBkTool.Shared/CiiSysBkTool.Shared.csproj" />
+</Solution>

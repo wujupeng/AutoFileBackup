@@ -1,0 +1,162 @@
+@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IConfiguration Configuration
+
+<div class="page">
+    <div class="sidebar">
+        <div class="sidebar-header p-3">
+            <a class="navbar-brand d-block text-white mb-1" href="admin" style="font-size: 1.3rem; font-weight: bold; text-decoration: none;">
+                AutoFileBackup
+            </a>
+            <AuthorizeView>
+                <Authorized>
+                    <div class="user-info text-white-50 small">
+                        <span class="bi bi-person-fill me-1"></span>User: @context.User.Identity?.Name
+                    </div>
+                </Authorized>
+            </AuthorizeView>
+        </div>
+        <nav class="flex-column">
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="admin" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Dashboard
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="install-wizard">
+                    <span class="bi bi-magic" aria-hidden="true"></span> 安装方式
+                </NavLink>
+            </div>
+            <AuthorizeView Roles="Admin">
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="users">
+                        <span class="bi bi-people-fill" aria-hidden="true"></span> Users
+                    </NavLink>
+                </div>
+            </AuthorizeView>
+            <div class="nav-item px-3">
+                <a class="nav-link" href="Auth/logout">
+                    <span class="bi bi-box-arrow-right" aria-hidden="true"></span> Logout
+                </a>
+            </div>
+        </nav>
+    </div>
+
+    <main>
+        <article class="content px-4">
+            @Body
+        </article>
+        <footer class="text-center py-3 mt-auto bg-light border-top">
+            <small class="text-muted">
+                Version @AppVersion | Developer: Hunt | Contact: <a href="mailto:admin@cii.sh.cn">admin@cii.sh.cn</a> | &copy; 2026 Cii
+            </small>
+        </footer>
+    </main>
+</div>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>
+
+<style>
+    .page {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+    }
+
+    main {
+        flex: 1;
+    }
+
+    .sidebar {
+        background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
+    }
+
+    .sidebar-header {
+        background-color: rgba(0, 0, 0, 0.4);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .top-row {
+        background-color: #f7f7f7;
+        border-bottom: 1px solid #d6d5d5;
+        justify-content: flex-end;
+        height: 3.5rem;
+        display: flex;
+        align-items: center;
+    }
+
+    .top-row ::deep a, .top-row ::deep .btn-link {
+        white-space: nowrap;
+        margin-left: 1.5rem;
+        text-decoration: none;
+    }
+
+    .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
+        text-decoration: underline;
+    }
+
+    .top-row ::deep a:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Fix sidebar visibility */
+    .sidebar .navbar-brand {
+        color: white;
+        font-weight: bold;
+    }
+    
+    .sidebar .nav-link {
+        color: white;
+        font-weight: 500;
+    }
+    
+    .sidebar .nav-link:hover {
+        color: #fff;
+        background-color: rgba(255,255,255,0.2);
+    }
+    
+    .sidebar .nav-link.active {
+        color: #fff;
+        background-color: rgba(255,255,255,0.3);
+        font-weight: bold;
+    }
+
+    @@media (min-width: 641px) {
+        .page {
+            flex-direction: row;
+        }
+
+        .sidebar {
+            width: 280px;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+        }
+
+        .top-row {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .top-row.auth ::deep a:first-child {
+            flex: 1;
+            text-align: right;
+            width: 0;
+        }
+
+        .top-row, article {
+            padding-left: 2rem !important;
+            padding-right: 1.5rem !important;
+        }
+    }
+</style>
+
+@code {
+    private string AppVersion => Configuration["AppVersion"] ?? "unknown";
+}
