@@ -1,6 +1,6 @@
-# Linux 部署指南 (CiiSysBkTool Server)
+# Linux 部署指南 (AutoFileSystem Server)
 
-本指南介绍如何在 Linux 系统（如 Debian, Ubuntu）上部署 CiiSysBkTool 服务端。
+本指南介绍如何在 Linux 系统（如 Debian, Ubuntu）上部署 AutoFileSystem 服务端。
 **本次采用 Systemd 原生服务模式部署，无需安装 Docker。**
 
 ## 快速部署 (针对 192.168.2.63)
@@ -28,7 +28,7 @@ PowerShell -ExecutionPolicy Bypass -File .\deploy_to_remote.ps1
 ### 1. 发布应用
 在开发机上执行发布命令（生成 Linux 独立可执行文件）：
 ```bash
-dotnet publish CiiSysBkTool.Server/CiiSysBkTool.Server.csproj -c Release -r linux-x64 --self-contained true -o ./publish-linux
+dotnet publish AutoFileSystem.Server/AutoFileSystem.Server.csproj -c Release -r linux-x64 --self-contained true -o ./publish-linux
 ```
 
 ### 2. 配置服务器环境
@@ -46,7 +46,7 @@ sudo mkdir -p /opt/ciisysbktool/server
 1. 将 `publish-linux` 文件夹内容上传到 `/opt/ciisysbktool/server`。
 2. 赋予可执行权限：
    ```bash
-   sudo chmod +x /opt/ciisysbktool/server/CiiSysBkTool.Server
+   sudo chmod +x /opt/ciisysbktool/server/AutoFileSystem.Server
    ```
 3. 将 `ciisysbktool-server.service` 复制到 `/etc/systemd/system/`。
 4. 启动服务：

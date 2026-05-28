@@ -1,24 +1,48 @@
+# Build outputs
 bin/
 obj/
+*.pdb
+
+# IDE
 .vs/
 .vscode/
 .trae/
+.idea/
 *.user
 *.suo
-*.pdb
+
+# Publish/Release archives
 Publish/
-*.rar
-*.zip
 Releases/
 Deploy/
 out/
 publish-linux/
+AutoFileSystem_Linux_Installer/
+
+# Client dist
 AutoFileBackup/publish_client/
-AutoFileBackup/dist/Logs/
-AutoFileBackup/dist/*.exe
-AutoFileBackup/dist/*.dll
-AutoFileBackup/dist/*.pdb
-AutoFileBackup/dist/*.json
-CiiSysBkTool.Server/ciisysbk.db
+AutoFileBackup/dist/
+
+# Archives
+*.rar
+*.zip
+
+# Database
+AutoFileSystem.Server/ciisysbk.db
+
+# Python cache
 __pycache__/
-CiiSysBkTool_Linux_Installer/
+*.pyc
+
+# Temp files
+tmp_figma_*
+
+# CodeArts specs
+.codeartsdoer/
+
+# Test results
+TestResults/
+
+# OS files
+Thumbs.db
+.DS_Store

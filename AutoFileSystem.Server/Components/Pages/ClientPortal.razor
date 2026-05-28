@@ -1,0 +1,30 @@
+@page "/client"
+@layout AutoFileSystem.Server.Components.Layout.EmptyLayout
+@using Microsoft.AspNetCore.Authorization
+@attribute [AllowAnonymous]
+@inject IConfiguration Configuration
+
+<PageTitle>AutoFileBackup Client Endpoint</PageTitle>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">AutoFileBackup Client Endpoint</h4>
+                </div>
+                <div class="card-body">
+                    <p class="mb-3">该地址用于客户端访问，无需登录。</p>
+                    <div class="list-group mb-3">
+                        <a class="list-group-item list-group-item-action" href="/download/client.zip">下载客户端</a>
+                        <a class="list-group-item list-group-item-action" href="/health">健康检查</a>
+                    </div>
+                    <a class="btn btn-outline-primary" href="/login">管理员登录</a>
+                </div>
+                <div class="card-footer text-muted">
+                    Version @(Configuration["AppVersion"] ?? "unknown")
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

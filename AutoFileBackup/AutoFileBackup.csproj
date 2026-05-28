@@ -9,7 +9,7 @@
     <SelfContained>true</SelfContained>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <Version>2.2.4</Version>
+    <Version>2.3.3</Version>
     <FileVersion>$(Version).0</FileVersion>
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <Authors>Hunt</Authors>
@@ -28,7 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\ciisysbktool\CiiSysBkTool.Shared\CiiSysBkTool.Shared.csproj" />
+    <ProjectReference Include="..\..\ciisysbktool\AutoFileSystem.Shared\AutoFileSystem.Shared.csproj" />
   </ItemGroup>
 
   <ItemGroup>

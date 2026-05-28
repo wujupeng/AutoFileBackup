@@ -4,7 +4,7 @@ $U = if ([string]::IsNullOrWhiteSpace($env:DEPLOY_SERVER_USER)) { "debian" } els
 $P = if ([string]::IsNullOrWhiteSpace($env:DEPLOY_PASSWORD)) { "<set-DEPLOY_PASSWORD>" } else { $env:DEPLOY_PASSWORD }
 $R = "$U@$S"
 $RemoteDir = if ([string]::IsNullOrWhiteSpace($env:DEPLOY_REMOTE_PATH)) { "/home/$U/AutoFileBackup" } else { $env:DEPLOY_REMOTE_PATH }
-$LocalDir = ".\CiiSysBkTool_Linux_Installer"
+$LocalDir = ".\AutoFileSystem_Linux_Installer"
 
 Write-Host "=== Deploying Installer to $S ==="
 Write-Host "Target: $RemoteDir"

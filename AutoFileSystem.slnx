@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AutoFileSystem.Admin/AutoFileSystem.Admin.csproj" />
+  <Project Path="AutoFileSystem.Agent/AutoFileSystem.Agent.csproj" />
+  <Project Path="AutoFileSystem.Server/AutoFileSystem.Server.csproj" />
+  <Project Path="AutoFileSystem.Shared/AutoFileSystem.Shared.csproj" />
+</Solution>

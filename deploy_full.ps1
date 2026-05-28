@@ -1,8 +1,8 @@
 # Deploy-Full.ps1
-# Comprehensive Deployment Script for CiiSysBkTool Server
+# Comprehensive Deployment Script for AutoFileSystem Server
 # Version 2.0.3 - Fixes file upload issues using strict path handling
 
-$versionFile = ".\CiiSysBkTool.Server\version.txt"
+$versionFile = ".\AutoFileSystem.Server\version.txt"
 $version = "2.2.1"
 if (Test-Path $versionFile) { $version = (Get-Content $versionFile -Raw).Trim() }
 $RemoteServer = if ([string]::IsNullOrWhiteSpace($env:DEPLOY_SERVER_IP)) { "your-server-ip" } else { $env:DEPLOY_SERVER_IP }
@@ -11,8 +11,8 @@ $RemoteBasePath = if ([string]::IsNullOrWhiteSpace($env:DEPLOY_REMOTE_BASE_PATH)
 $RemoteAppDir = if ([string]::IsNullOrWhiteSpace($env:DEPLOY_REMOTE_APP_DIR)) { "AutoFileBackup" } else { $env:DEPLOY_REMOTE_APP_DIR }
 $RemoteFullPath = "${RemoteBasePath}/${RemoteAppDir}"
 $ServiceFile = "/etc/systemd/system/ciisysbktool.service"
-$ProjectFile = ".\CiiSysBkTool.Server\CiiSysBkTool.Server.csproj"
-$LocalPublishPath = ".\CiiSysBkTool.Server\publish"
+$ProjectFile = ".\AutoFileSystem.Server\AutoFileSystem.Server.csproj"
+$LocalPublishPath = ".\AutoFileSystem.Server\publish"
 $BackupPath = "${RemoteBasePath}/AutoFileBackup_Backup_$(Get-Date -Format 'yyyyMMdd_HHmmss')"
 
 function Invoke-RemoteCommand {
@@ -32,7 +32,7 @@ function Invoke-RemoteCommand {
 }
 
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "   CiiSysBkTool Deployment v$version (User Management)     " -ForegroundColor Cyan
+Write-Host "   AutoFileSystem Deployment v$version (User Management)     " -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 
 # 0. Clean Local Publish Directory
@@ -50,7 +50,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 # Copy version.txt manually if not included
-Copy-Item ".\CiiSysBkTool.Server\version.txt" $LocalPublishPath -ErrorAction SilentlyContinue
+Copy-Item ".\AutoFileSystem.Server\version.txt" $LocalPublishPath -ErrorAction SilentlyContinue
 
 # 1.1 Build Client Package and Inject into Server Download
 Write-Host "`n[1.1/7] Building Client Package..." -ForegroundColor Yellow
@@ -78,8 +78,8 @@ Invoke-RemoteCommand "lsof -i :35001 -i :5000 || echo 'Ports free'" -Sudo
 
 Invoke-RemoteCommand "systemctl stop ciisysbktool" -Sudo
 # Force kill any remaining processes
-Invoke-RemoteCommand "pkill -9 -f CiiSysBkTool.Server || true" -Sudo
-Invoke-RemoteCommand "killall -9 CiiSysBkTool.Server || true" -Sudo
+Invoke-RemoteCommand "pkill -9 -f AutoFileSystem.Server || true" -Sudo
+Invoke-RemoteCommand "killall -9 AutoFileSystem.Server || true" -Sudo
 
 # Check port after stopping
 Write-Host "Checking port usage AFTER stop:"
@@ -138,12 +138,12 @@ Invoke-RemoteCommand "[ -f ${BackupPath}/users.json ] && cp ${BackupPath}/users.
 Write-Host "Overwriting systemd service file directly..."
 $ServiceContent = @"
 [Unit]
-Description=CiiSysBkTool Server
+Description=AutoFileSystem Server
 After=network.target
 
 [Service]
 WorkingDirectory=${RemoteFullPath}
-ExecStart=${RemoteFullPath}/CiiSysBkTool.Server
+ExecStart=${RemoteFullPath}/AutoFileSystem.Server
 Restart=always
 RestartSec=10
 KillSignal=SIGINT
@@ -193,10 +193,10 @@ if [[ "${expected_ok}" != "true" ]]; then
 fi
 '@
 $GuardScriptContent = $GuardScriptContent.Replace("__TARGET_USER__", $RemoteUser)
-$GuardScriptContent = $GuardScriptContent.Replace("__TARGET_EXEC__", "${RemoteFullPath}/CiiSysBkTool.Server")
+$GuardScriptContent = $GuardScriptContent.Replace("__TARGET_EXEC__", "${RemoteFullPath}/AutoFileSystem.Server")
 $GuardServiceContent = @"
 [Unit]
-Description=CiiSysBkTool Guard Check
+Description=AutoFileSystem Guard Check
 After=network-online.target
 Wants=network-online.target
 
@@ -206,7 +206,7 @@ ExecStart=/usr/local/bin/ciisysbktool-guard.sh
 "@
 $GuardTimerContent = @"
 [Unit]
-Description=Run CiiSysBkTool guard every minute
+Description=Run AutoFileSystem guard every minute
 
 [Timer]
 OnBootSec=45s
@@ -252,7 +252,7 @@ Write-Host "Upload & Extraction Successful." -ForegroundColor Green
 # 6. Configure Remote Server
 Write-Host "`n[6/7] Configuring Permissions & Service..." -ForegroundColor Yellow
 
-Invoke-RemoteCommand "chmod +x ${RemoteFullPath}/CiiSysBkTool.Server" -Sudo
+Invoke-RemoteCommand "chmod +x ${RemoteFullPath}/AutoFileSystem.Server" -Sudo
 # Service file is already handled via cat in step 5, no need to move from RemoteFullPath
 Invoke-RemoteCommand "systemctl daemon-reload" -Sudo
 Invoke-RemoteCommand "systemctl enable ciisysbktool" -Sudo

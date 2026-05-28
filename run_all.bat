@@ -11,7 +11,7 @@ if %errorlevel% neq 0 (
 )
 
 echo Starting Server...
-start "CiiSys Server" dotnet run --project CiiSysBkTool.Server\CiiSysBkTool.Server.csproj
+start "CiiSys Server" dotnet run --project AutoFileSystem.Server\AutoFileSystem.Server.csproj
 timeout /t 5
 
 echo Starting AutoFileBackup Client...
@@ -19,4 +19,4 @@ start "AutoFileBackup" dotnet run --project D:\DEV\upfile\AutoFileBackup\AutoFil
 timeout /t 2
 
 echo Starting Admin UI...
-start "CiiSys Admin" dotnet run --project CiiSysBkTool.Admin\CiiSysBkTool.Admin.csproj
+start "CiiSys Admin" dotnet run --project AutoFileSystem.Admin\AutoFileSystem.Admin.csproj

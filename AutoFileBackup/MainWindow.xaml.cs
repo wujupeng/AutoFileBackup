@@ -9,7 +9,7 @@ using System.Text.Json; // For Config
 using System.Threading.Tasks;
 using System.Diagnostics;
 using System.Security.Principal;
-using CiiSysBkTool.Shared;
+using AutoFileSystem.Shared;
 
 namespace AutoFileBackup
 {
@@ -22,6 +22,9 @@ namespace AutoFileBackup
         public int SourceType { get; set; } = 1; // 0=File, 1=Folder
         public string Username { get; set; } = "";
         public string Password { get; set; } = "";
+        public string SrcUsername { get; set; } = "";
+        public string SrcPassword { get; set; } = "";
+        public bool EcoMode { get; set; } = false;
         public int FrequencyMinutes { get; set; } = 10;
         public bool Incremental { get; set; } = false;
         public bool IsRunning { get; set; } = false;
@@ -274,6 +277,9 @@ namespace AutoFileBackup
             config.DestinationPath = TxtDest.Text;
             config.Username = TxtUser.Text;
             config.Password = TxtPass.Password;
+            config.SrcUsername = TxtSrcUser?.Text ?? "";
+            config.SrcPassword = TxtSrcPass?.Password ?? "";
+            config.EcoMode = ChkEcoMode?.IsChecked == true;
             config.Incremental = ChkIncremental.IsChecked == true;
 
             // Frequency
@@ -296,6 +302,9 @@ namespace AutoFileBackup
             TxtDest.Text = config.DestinationPath;
             TxtUser.Text = config.Username;
             TxtPass.Password = config.Password;
+            if (TxtSrcUser != null) TxtSrcUser.Text = config.SrcUsername ?? "";
+            if (TxtSrcPass != null) TxtSrcPass.Password = config.SrcPassword ?? "";
+            if (ChkEcoMode != null) ChkEcoMode.IsChecked = config.EcoMode;
             ChkIncremental.IsChecked = config.Incremental;
 
             // Frequency
@@ -532,7 +541,7 @@ namespace AutoFileBackup
         {
             if (_reporter == null) return;
 
-            var allJobs = new List<CiiSysBkTool.Shared.BackupJob>();
+            var allJobs = new List<AutoFileSystem.Shared.BackupJob>();
 
             foreach (var task in _tasks)
             {
@@ -545,7 +554,7 @@ namespace AutoFileBackup
                 // but for the current task, we might want to ensure we capture unsaved UI changes if this is called real-time.
                 // For simplicity and safety, we assume SaveCurrentTaskToConfig is called when needed.
 
-                var job = new CiiSysBkTool.Shared.BackupJob
+                var job = new AutoFileSystem.Shared.BackupJob
                 {
                     Id = task.Config.Id, // Important for matching
                     Name = task.Config.Name,
@@ -578,6 +587,9 @@ namespace AutoFileBackup
                 { "DestPath", "Destination:" },
                 { "Username", "Username:" },
                 { "Password", "Password:" },
+                { "SrcUsername", "Src User:" },
+                { "SrcPassword", "Src Pass:" },
+                { "EcoMode", "🔋 Eco Mode" },
                 { "Frequency", "Frequency:" },
                 { "ActivityLog", "Activity Log:" },
                 { "Browse", "Browse..." },
@@ -611,6 +623,9 @@ namespace AutoFileBackup
                 { "DestPath", "目标位置:" },
                 { "Username", "用户名:" },
                 { "Password", "密码:" },
+                { "SrcUsername", "源用户:" },
+                { "SrcPassword", "源密码:" },
+                { "EcoMode", "🔋 节能模式" },
                 { "Frequency", "频率:" },
                 { "ActivityLog", "活动日志:" },
                 { "Browse", "浏览..." },
@@ -644,6 +659,9 @@ namespace AutoFileBackup
                 { "DestPath", "Đích đến:" },
                 { "Username", "Tên người dùng:" },
                 { "Password", "Mật khẩu:" },
+                { "SrcUsername", "Nguồn User:" },
+                { "SrcPassword", "Nguồn Pass:" },
+                { "EcoMode", "🔋 Tiết kiệm" },
                 { "Frequency", "Tần suất:" },
                 { "ActivityLog", "Nhật ký hoạt động:" },
                 { "Browse", "Duyệt..." },
@@ -780,6 +798,8 @@ namespace AutoFileBackup
                 LblDest.Text = GetString("DestPath", langCode);
                 LblUser.Text = GetString("Username", langCode);
                 LblPass.Text = GetString("Password", langCode);
+                LblSrcUser.Text = GetString("SrcUsername", langCode);
+                LblSrcPass.Text = GetString("SrcPassword", langCode);
                 LblFreq.Text = GetString("Frequency", langCode);
                 LblLog.Text = GetString("ActivityLog", langCode);
 
@@ -1029,7 +1049,7 @@ namespace AutoFileBackup
             int minutes = _currentTask.Config.FrequencyMinutes;
             bool incremental = ChkIncremental.IsChecked == true;
 
-            _currentTask.Service.Start(_currentTask.Config.Id, _currentTask.Config.Name, source, dest, TxtUser.Text, TxtPass.Password, minutes, incremental);
+            _currentTask.Service.Start(_currentTask.Config.Id, _currentTask.Config.Name, source, dest, TxtUser.Text, TxtPass.Password, minutes, incremental, TxtSrcUser?.Text ?? "", TxtSrcPass?.Password ?? "", ChkEcoMode?.IsChecked == true);
             _currentTask.Config.IsRunning = true;
             UpdateUIState();
             UpdateReporterConfig();
@@ -1052,7 +1072,7 @@ namespace AutoFileBackup
             UpdateReporterConfig();
         }
 
-        private void HandleRemoteStop(CiiSysBkTool.Shared.BackupJob job)
+        private void HandleRemoteStop(AutoFileSystem.Shared.BackupJob job)
         {
             Log($"Received Stop command from Server for Job: {job.Name}");
 
@@ -1078,7 +1098,7 @@ namespace AutoFileBackup
             });
         }
 
-        private void HandleRemoteStart(CiiSysBkTool.Shared.BackupJob job)
+        private void HandleRemoteStart(AutoFileSystem.Shared.BackupJob job)
         {
             Log($"Received Start command from Server for Job: {job.Name}");
 
@@ -1112,7 +1132,7 @@ namespace AutoFileBackup
             });
         }
 
-        private void HandleDeleteTask(CiiSysBkTool.Shared.BackupJob job)
+        private void HandleDeleteTask(AutoFileSystem.Shared.BackupJob job)
         {
             Log($"Received DeleteTask command from Server for Job: {job.Name}");
 
@@ -1200,16 +1220,16 @@ namespace AutoFileBackup
 
         // --- Remote Handlers ---
 
-        private List<CiiSysBkTool.Shared.RemoteDriveInfo> HandleGetDrives()
+        private List<AutoFileSystem.Shared.RemoteDriveInfo> HandleGetDrives()
         {
-            var list = new List<CiiSysBkTool.Shared.RemoteDriveInfo>();
+            var list = new List<AutoFileSystem.Shared.RemoteDriveInfo>();
             try
             {
                 foreach (var drive in DriveInfo.GetDrives())
                 {
                     if (drive.IsReady)
                     {
-                        list.Add(new CiiSysBkTool.Shared.RemoteDriveInfo
+                        list.Add(new AutoFileSystem.Shared.RemoteDriveInfo
                         {
                             Name = drive.Name,
                             VolumeLabel = drive.VolumeLabel,
@@ -1239,9 +1259,9 @@ namespace AutoFileBackup
             return string.Format("{0:n1}{1}", number, suffixes[counter]);
         }
 
-        private List<CiiSysBkTool.Shared.RemoteFileSystemEntry> HandleGetDirectory(string path)
+        private List<AutoFileSystem.Shared.RemoteFileSystemEntry> HandleGetDirectory(string path)
         {
-            var list = new List<CiiSysBkTool.Shared.RemoteFileSystemEntry>();
+            var list = new List<AutoFileSystem.Shared.RemoteFileSystemEntry>();
             try
             {
                 if (string.IsNullOrEmpty(path)) return list;
@@ -1251,7 +1271,7 @@ namespace AutoFileBackup
 
                 foreach (var d in dirInfo.GetDirectories())
                 {
-                    list.Add(new CiiSysBkTool.Shared.RemoteFileSystemEntry
+                    list.Add(new AutoFileSystem.Shared.RemoteFileSystemEntry
                     {
                         Name = d.Name,
                         FullPath = d.FullName,
@@ -1262,7 +1282,7 @@ namespace AutoFileBackup
 
                 foreach (var f in dirInfo.GetFiles())
                 {
-                    list.Add(new CiiSysBkTool.Shared.RemoteFileSystemEntry
+                    list.Add(new AutoFileSystem.Shared.RemoteFileSystemEntry
                     {
                         Name = f.Name,
                         FullPath = f.FullName,
@@ -1282,7 +1302,7 @@ namespace AutoFileBackup
             {
                 // Delegate to shared service
                 string commandLine = string.IsNullOrEmpty(args) ? cmd : $"{cmd} {args}";
-                var result = await CiiSysBkTool.Shared.TerminalService.ExecuteCommandAsync(commandLine);
+                var result = await AutoFileSystem.Shared.TerminalService.ExecuteCommandAsync(commandLine);
 
                 if (result.Success)
                 {
@@ -1303,7 +1323,7 @@ namespace AutoFileBackup
             }
         }
 
-        private bool HandleUpdateTask(CiiSysBkTool.Shared.BackupJob job)
+        private bool HandleUpdateTask(AutoFileSystem.Shared.BackupJob job)
         {
             try
             {
@@ -1357,7 +1377,7 @@ namespace AutoFileBackup
             }
         }
 
-        private bool HandleCreateTask(CiiSysBkTool.Shared.BackupJob job)
+        private bool HandleCreateTask(AutoFileSystem.Shared.BackupJob job)
         {
             try
             {

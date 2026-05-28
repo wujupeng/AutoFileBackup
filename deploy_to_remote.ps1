@@ -8,7 +8,7 @@ Write-Host "Deploying to $S ($DeployDir)..."
 Write-Host "NOTE: Installing to user directory. You still need ROOT password for firewall/service."
 
 Write-Host "1. Building..."
-dotnet publish CiiSysBkTool.Server/CiiSysBkTool.Server.csproj -c Release -r linux-x64 --self-contained true -o ./publish-linux
+dotnet publish AutoFileSystem.Server/AutoFileSystem.Server.csproj -c Release -r linux-x64 --self-contained true -o ./publish-linux
 if (-not $?) { Write-Error "Build failed"; exit }
 
 Write-Host "2. Configuring Remote (Deps only)..."
@@ -39,7 +39,7 @@ ssh -t $R "su -c 'mv $DeployDir/ciisysbktool-server.service /etc/systemd/system/
 
 Write-Host "4. Starting Service..."
 # 给可执行文件权限 (普通用户即可)
-ssh $R "chmod +x $DeployDir/CiiSysBkTool.Server"
+ssh $R "chmod +x $DeployDir/AutoFileSystem.Server"
 
 # 启动服务 (需要 root)
 $StartCmds = "systemctl daemon-reload && " +

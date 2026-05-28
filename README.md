@@ -15,11 +15,11 @@ AutoFileBackupSystem targets enterprise intranet scenarios where teams need cent
 
 ## Architecture
 
-- `CiiSysBkTool.Server` (ASP.NET Core + Blazor + SignalR)
+- `AutoFileSystem.Server` (ASP.NET Core + Blazor + SignalR)
 - `AutoFileBackup` (WPF client)
-- `CiiSysBkTool.Admin` (WPF admin tool)
-- `CiiSysBkTool.Agent` (Worker service)
-- `CiiSysBkTool.Shared` (shared models/contracts)
+- `AutoFileSystem.Admin` (WPF admin tool)
+- `AutoFileSystem.Agent` (Worker service)
+- `AutoFileSystem.Shared` (shared models/contracts)
 
 ## Quick Start
 
@@ -27,12 +27,12 @@ AutoFileBackupSystem targets enterprise intranet scenarios where teams need cent
 
 - .NET 8 SDK
 - Windows (for WPF client/admin)
-- Linux or Windows server host for `CiiSysBkTool.Server`
+- Linux or Windows server host for `AutoFileSystem.Server`
 
 ### 2) Start server locally
 
 ```powershell
-dotnet run --project .\CiiSysBkTool.Server\CiiSysBkTool.Server.csproj
+dotnet run --project .\AutoFileSystem.Server\AutoFileSystem.Server.csproj
 ```
 
 Default endpoint:

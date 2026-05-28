@@ -59,7 +59,7 @@ if command -v systemctl >/dev/null 2>&1; then
 fi
 SERVICE_NAME=""{service}""
 if [ ""$SERVICE_NAME"" = ""auto"" ] && command -v systemctl >/dev/null 2>&1; then
-  if [ -f /etc/systemd/system/dpkg-db-backup.service ] && sudo_run grep -qi 'CiiSysBkTool Server' /etc/systemd/system/dpkg-db-backup.service; then
+  if [ -f /etc/systemd/system/dpkg-db-backup.service ] && sudo_run grep -qi 'AutoFileSystem Server' /etc/systemd/system/dpkg-db-backup.service; then
     sudo_run systemctl disable dpkg-db-backup.service || true
     sudo_run rm -f /etc/systemd/system/dpkg-db-backup.service
     sudo_run systemctl daemon-reload
@@ -104,20 +104,20 @@ sudo_run mkdir -p {remoteDir}
 if [ -f {remoteZip} ]; then
   sudo_run unzip -oq {remoteZip} -d {remoteDir} || true
 fi
-if [ ! -f {remoteDir}/CiiSysBkTool.Server.dll ]; then
+if [ ! -f {remoteDir}/AutoFileSystem.Server.dll ]; then
   echo 'server dll missing after unzip'
-  if [ ! -f {remoteDir}/CiiSysBkTool.Server ]; then
+  if [ ! -f {remoteDir}/AutoFileSystem.Server ]; then
     exit 1
   fi
 fi
 sudo_run chown -R {user}:{user} {remoteDir}
 EXEC_START=""""
-if [ -n ""$DOTNET_PATH"" ] && [ -f {remoteDir}/CiiSysBkTool.Server.dll ]; then
-  EXEC_START=""$DOTNET_PATH {remoteDir}/CiiSysBkTool.Server.dll""
+if [ -n ""$DOTNET_PATH"" ] && [ -f {remoteDir}/AutoFileSystem.Server.dll ]; then
+  EXEC_START=""$DOTNET_PATH {remoteDir}/AutoFileSystem.Server.dll""
 fi
-if [ -z ""$EXEC_START"" ] && [ -f {remoteDir}/CiiSysBkTool.Server ]; then
-  sudo_run chmod +x {remoteDir}/CiiSysBkTool.Server
-  EXEC_START=""{remoteDir}/CiiSysBkTool.Server""
+if [ -z ""$EXEC_START"" ] && [ -f {remoteDir}/AutoFileSystem.Server ]; then
+  sudo_run chmod +x {remoteDir}/AutoFileSystem.Server
+  EXEC_START=""{remoteDir}/AutoFileSystem.Server""
 fi
 if [ -z ""$EXEC_START"" ]; then
   echo 'runtime not available'
@@ -132,7 +132,7 @@ if command -v systemctl >/dev/null 2>&1; then
   echo ""== exec start resolved: $EXEC_START $EXEC_ARGS =""
   cat <<UNIT > /tmp/${{SERVICE_NAME}}.service
 [Unit]
-Description=CiiSysBkTool Server
+Description=AutoFileSystem Server
 After=network.target
 
 [Service]
@@ -181,8 +181,8 @@ if [ -n ""$PID"" ]; then
   sudo_run ps -p $PID -o pid,cmd || true
   sudo_run readlink -f /proc/$PID/cwd || true
   CMDLINE=$(sudo_run cat /proc/$PID/cmdline 2>/dev/null | tr '\0' ' ')
-  if echo ""$CMDLINE"" | grep -qi 'CiiSysBkTool.Server.dll'; then
-    echo 'running CiiSysBkTool.Server on 35001'
+  if echo ""$CMDLINE"" | grep -qi 'AutoFileSystem.Server.dll'; then
+    echo 'running AutoFileSystem.Server on 35001'
   fi
 fi
 echo '== home page title =='

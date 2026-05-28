@@ -1,0 +1,771 @@
+@page "/"
+@page "/install-wizard"
+@layout AutoFileSystem.Server.Components.Layout.EmptyLayout
+@rendermode RenderMode.InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using System.Text
+@using System.Globalization
+@attribute [AllowAnonymous]
+@inject NavigationManager Navigation
+
+<PageTitle>安装方式设置</PageTitle>
+
+<div class="wizard-page">
+    <div class="wizard-bg"></div>
+    <div class="wizard-grid"></div>
+    <div class="wizard-shell">
+        <div class="wizard-card">
+            <div class="wizard-header">
+                <div class="wizard-logo">@StepIcon(CurrentStep)</div>
+                <div>
+                    <h1>备份系统安装向导</h1>
+                    <p>几步完成客户端配置并快速下发备份任务</p>
+                </div>
+            </div>
+            <div class="wizard-progress">
+                @for (var index = 1; index <= TotalSteps; index++)
+                {
+                    <button class="step-dot @(CurrentStep == index ? "active" : CurrentStep > index ? "done" : "pending")"
+                            disabled="@(index > CurrentStep)"
+                            @onclick="() => JumpTo(index)">
+                        @(CurrentStep > index ? "✓" : index.ToString(CultureInfo.InvariantCulture))
+                    </button>
+                    @if (index < TotalSteps)
+                    {
+                        <div class="step-line @(CurrentStep > index ? "active" : string.Empty)"></div>
+                    }
+                }
+            </div>
+            <div class="wizard-subline">
+                <span>步骤 @CurrentStep / @TotalSteps</span>
+                <span>@(CurrentStep * 100 / TotalSteps)% 完成</span>
+            </div>
+
+            <div class="wizard-body">
+                @if (CurrentStep == 1)
+                {
+                    <h2>第一步：选择操作系统</h2>
+                    <div class="choice-grid">
+                        @foreach (var item in OsOptions)
+                        {
+                            <button class="choice-card @(Model.Os == item.Value ? "selected" : string.Empty)" @onclick="() => Model.Os = item.Value">
+                                <span class="emoji">@item.Icon</span>
+                                <span>@item.Label</span>
+                            </button>
+                        }
+                    </div>
+                }
+                else if (CurrentStep == 2)
+                {
+                    <h2>第二步：选择本地备份路径</h2>
+                    <div class="choice-list">
+                        @foreach (var item in BackupPathOptions)
+                        {
+                            <button class="choice-card wide @(BackupPathChoice == item.Value ? "selected" : string.Empty)" @onclick="() => SelectBackupPath(item.Value)">
+                                <span class="emoji">@item.Icon</span>
+                                <span>@item.Label</span>
+                            </button>
+                        }
+                    </div>
+                    @if (BackupPathChoice == "custom")
+                    {
+                        <input class="wizard-input" placeholder="请输入自定义路径，例如: E:\备份数据" value="@CustomBackupPath" @oninput="OnCustomBackupPathInput" />
+                    }
+                }
+                else if (CurrentStep == 3)
+                {
+                    <h2>第三步：选择项目文件夹保存路径</h2>
+                    <div class="highlight-box">
+                        <div class="label">已设置项目路径（NE11）</div>
+                        <input class="wizard-input mono" @bind="Model.ProjectPath" @bind:event="oninput" />
+                        <div class="tip">默认路径: \\10.1.8.200\mes_data$\NE11</div>
+                    </div>
+                    <div class="hint">💡 提示：您可以修改此路径或保持默认值</div>
+                }
+                else if (CurrentStep == 4)
+                {
+                    <h2>第四步：配置账号和备份选项</h2>
+                    <div class="field">
+                        <label>用户名</label>
+                        <input class="wizard-input" placeholder="请输入用户名" @bind="Model.Username" @bind:event="oninput" />
+                    </div>
+                    <div class="field">
+                        <label>密码</label>
+                        <input class="wizard-input" type="password" placeholder="请输入密码" @bind="Model.Password" @bind:event="oninput" />
+                    </div>
+                    <div class="field">
+                        <label>备份频率</label>
+                        <select class="wizard-input" @bind="Model.BackupFrequency">
+                            @foreach (var item in FrequencyOptions)
+                            {
+                                <option value="@item.Value">@item.Icon @item.Label</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="switch-row">
+                        <div>
+                            <div class="switch-title">开机自启动</div>
+                            <div class="switch-desc">系统启动时自动运行备份程序</div>
+                        </div>
+                        <input type="checkbox" @bind="Model.AutoStart" />
+                    </div>
+                }
+                else
+                {
+                    <h2>配置完成</h2>
+                    <p class="finish-subtitle">已准备好一键安装脚本：写入客户端配置、下载客户端并静默启动</p>
+                    <div class="summary">
+                        <div><span>操作系统</span><span>@GetOptionLabel(OsOptions, Model.Os)</span></div>
+                        <div><span>本地备份路径</span><span class="mono">@Model.BackupPath</span></div>
+                        <div><span>项目路径</span><span class="mono">@Model.ProjectPath</span></div>
+                        <div><span>用户名</span><span>@Model.Username</span></div>
+                        <div><span>备份频率</span><span>@GetOptionLabel(FrequencyOptions, Model.BackupFrequency)</span></div>
+                        <div><span>开机自启</span><span>@(Model.AutoStart ? "✓ 已启用" : "✗ 未启用")</span></div>
+                    </div>
+                    <a class="download-btn" href="@BuildDownloadHref()" download="AutoFileBackup_OneClick_Install.cmd">下载一键安装脚本</a>
+                    <p class="download-tip">双击脚本后将自动写入配置、下载客户端并静默启动，流程结束</p>
+                }
+            </div>
+
+            <div class="wizard-footer">
+                <button class="nav-btn ghost" disabled="@(CurrentStep == 1)" @onclick="Prev">上一步</button>
+                @if (CurrentStep < TotalSteps)
+                {
+                    <button class="nav-btn primary" disabled="@(!CanProceed())" @onclick="Next">下一步</button>
+                }
+                else
+                {
+                    <button class="nav-btn ghost" @onclick="Reset">重新配置</button>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .wizard-page {
+        min-height: calc(100vh - 140px);
+        position: relative;
+        background: #000;
+        border-radius: 18px;
+        overflow: hidden;
+        margin-top: 12px;
+    }
+
+    .wizard-bg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, #1a1a2e 0%, #000 100%);
+    }
+
+    .wizard-grid {
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(rgba(0,255,255,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,255,.03) 1px, transparent 1px);
+        background-size: 50px 50px;
+    }
+
+    .wizard-shell {
+        position: relative;
+        z-index: 2;
+        min-height: calc(100vh - 140px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+
+    .wizard-card {
+        width: 100%;
+        max-width: 980px;
+        background: rgba(0, 0, 0, .45);
+        border: 1px solid rgba(6, 182, 212, .35);
+        border-radius: 18px;
+        backdrop-filter: blur(10px);
+        padding: 20px 24px;
+        color: #e7f9ff;
+    }
+
+    .wizard-header {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        border-bottom: 1px solid rgba(6, 182, 212, .25);
+        padding-bottom: 16px;
+    }
+
+    .wizard-header h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        background: linear-gradient(90deg, #22d3ee, #60a5fa, #a78bfa);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .wizard-header p {
+        margin: 2px 0 0;
+        color: rgba(125, 211, 252, .75);
+    }
+
+    .wizard-logo {
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, #06b6d4, #2563eb);
+        font-size: 1.5rem;
+    }
+
+    .wizard-progress {
+        margin-top: 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .step-dot {
+        width: 42px;
+        height: 42px;
+        border-radius: 999px;
+        border: 2px solid #4b5563;
+        background: rgba(31, 41, 55, .75);
+        color: #9ca3af;
+        font-weight: 700;
+    }
+
+    .step-dot.active {
+        border-color: #06b6d4;
+        color: #fff;
+        background: linear-gradient(135deg, #06b6d4, #2563eb);
+        transform: scale(1.08);
+    }
+
+    .step-dot.done {
+        border-color: #22d3ee;
+        color: #a5f3fc;
+        background: rgba(6, 182, 212, .2);
+    }
+
+    .step-line {
+        height: 4px;
+        flex: 1;
+        border-radius: 999px;
+        background: #374151;
+    }
+
+    .step-line.active {
+        background: linear-gradient(90deg, #06b6d4, #3b82f6);
+    }
+
+    .wizard-subline {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        color: #67e8f9;
+        font-size: .95rem;
+    }
+
+    .wizard-body {
+        margin-top: 18px;
+        min-height: 470px;
+    }
+
+    .wizard-body h2 {
+        margin: 0 0 14px;
+        color: #67e8f9;
+        font-size: 1.2rem;
+    }
+
+    .choice-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .choice-list {
+        display: grid;
+        gap: 10px;
+    }
+
+    .choice-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 2px solid #374151;
+        color: #e5e7eb;
+        background: rgba(17, 24, 39, .7);
+        text-align: left;
+    }
+
+    .choice-card.wide {
+        width: 100%;
+    }
+
+    .choice-card.selected {
+        border-color: #06b6d4;
+        background: linear-gradient(135deg, rgba(6, 182, 212, .2), rgba(37, 99, 235, .2));
+        box-shadow: 0 0 22px rgba(6, 182, 212, .35);
+    }
+
+    .emoji {
+        font-size: 1.5rem;
+    }
+
+    .wizard-input {
+        width: 100%;
+        height: 46px;
+        border-radius: 10px;
+        border: 1px solid rgba(6, 182, 212, .45);
+        background: rgba(17, 24, 39, .7);
+        color: #cffafe;
+        padding: 0 12px;
+        margin-top: 10px;
+    }
+
+    .wizard-input:focus {
+        outline: 2px solid rgba(34, 211, 238, .4);
+        outline-offset: 1px;
+    }
+
+    .mono {
+        font-family: Consolas, "Courier New", monospace;
+    }
+
+    .highlight-box {
+        border: 1px solid rgba(6, 182, 212, .45);
+        border-radius: 12px;
+        padding: 14px;
+        background: linear-gradient(135deg, rgba(6, 182, 212, .15), rgba(37, 99, 235, .1));
+    }
+
+    .label {
+        color: #67e8f9;
+        margin-bottom: 8px;
+    }
+
+    .tip {
+        margin-top: 8px;
+        color: #94a3b8;
+        font-size: .9rem;
+    }
+
+    .hint {
+        margin-top: 12px;
+        color: #93c5fd;
+        background: rgba(59, 130, 246, .1);
+        border: 1px solid rgba(59, 130, 246, .35);
+        border-radius: 10px;
+        padding: 10px 12px;
+    }
+
+    .field {
+        margin-bottom: 12px;
+    }
+
+    .field label {
+        color: #67e8f9;
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    .switch-row {
+        margin-top: 14px;
+        border: 1px solid rgba(168, 85, 247, .45);
+        border-radius: 12px;
+        padding: 12px 14px;
+        background: linear-gradient(135deg, rgba(168, 85, 247, .14), rgba(236, 72, 153, .1));
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .switch-title {
+        color: #a5f3fc;
+    }
+
+    .switch-desc {
+        color: #9ca3af;
+        font-size: .9rem;
+    }
+
+    .finish-subtitle {
+        color: #9ca3af;
+    }
+
+    .summary {
+        margin-top: 12px;
+        border: 1px solid rgba(6, 182, 212, .35);
+        border-radius: 12px;
+        background: rgba(17, 24, 39, .7);
+        padding: 8px 14px;
+    }
+
+    .summary > div {
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(6, 182, 212, .16);
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+    }
+
+    .summary > div:last-child {
+        border-bottom: 0;
+    }
+
+    .summary span:first-child {
+        color: #9ca3af;
+    }
+
+    .download-btn {
+        margin-top: 14px;
+        display: block;
+        text-align: center;
+        height: 48px;
+        line-height: 48px;
+        border-radius: 12px;
+        color: #fff;
+        text-decoration: none;
+        background: linear-gradient(90deg, #06b6d4, #2563eb);
+    }
+
+    .download-tip {
+        text-align: center;
+        color: #9ca3af;
+        margin-top: 8px;
+    }
+
+    .wizard-footer {
+        margin-top: 16px;
+        border-top: 1px solid rgba(6, 182, 212, .2);
+        padding-top: 14px;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .nav-btn {
+        min-width: 120px;
+        height: 44px;
+        border-radius: 10px;
+        border: 1px solid rgba(6, 182, 212, .5);
+        color: #67e8f9;
+        background: transparent;
+    }
+
+    .nav-btn.primary {
+        border: none;
+        color: #fff;
+        background: linear-gradient(90deg, #06b6d4, #2563eb);
+    }
+
+    .nav-btn:disabled {
+        opacity: .35;
+    }
+
+    @@media (max-width: 900px) {
+        .choice-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .summary > div {
+            flex-direction: column;
+            gap: 4px;
+        }
+    }
+</style>
+
+@code {
+    private const int TotalSteps = 5;
+    private int CurrentStep { get; set; } = 1;
+    private string BackupPathChoice { get; set; } = string.Empty;
+    private string CustomBackupPath { get; set; } = string.Empty;
+
+    private InstallWizardModel Model { get; set; } = new()
+    {
+        Os = string.Empty,
+        BackupPath = string.Empty,
+        ProjectPath = @"\\10.1.8.200\mes_data$\NE11",
+        Username = string.Empty,
+        Password = string.Empty,
+        BackupFrequency = "daily",
+        AutoStart = false
+    };
+
+    private static readonly InstallOption[] OsOptions =
+    {
+        new("win7", "Windows 7", "🖥️"),
+        new("win10", "Windows 10", "💻"),
+        new("win11", "Windows 11", "🚀"),
+        new("win-server-2019", "Windows Server 2019", "🔷")
+    };
+
+    private static readonly InstallOption[] BackupPathOptions =
+    {
+        new(@"D:\数据保存路径", @"D:\数据保存路径", "💾"),
+        new("桌面数据存储路径", "桌面数据存储路径", "📂"),
+        new("custom", "自定义路径...", "⚙️")
+    };
+
+    private static readonly InstallOption[] FrequencyOptions =
+    {
+        new("hourly", "每小时", "⚡"),
+        new("daily", "每天", "🌙"),
+        new("weekly", "每周", "📅"),
+        new("monthly", "每月", "📊")
+    };
+
+    private void Next()
+    {
+        if (!CanProceed() || CurrentStep >= TotalSteps)
+        {
+            return;
+        }
+
+        CurrentStep++;
+    }
+
+    private void Prev()
+    {
+        if (CurrentStep <= 1)
+        {
+            return;
+        }
+
+        CurrentStep--;
+    }
+
+    private void JumpTo(int step)
+    {
+        if (step <= CurrentStep && step >= 1 && step <= TotalSteps)
+        {
+            CurrentStep = step;
+        }
+    }
+
+    private void SelectBackupPath(string value)
+    {
+        BackupPathChoice = value;
+        if (value != "custom")
+        {
+            Model.BackupPath = value;
+            CustomBackupPath = string.Empty;
+            return;
+        }
+
+        Model.BackupPath = CustomBackupPath;
+    }
+
+    private void OnCustomBackupPathInput(ChangeEventArgs args)
+    {
+        CustomBackupPath = args.Value?.ToString() ?? string.Empty;
+        if (BackupPathChoice == "custom")
+        {
+            Model.BackupPath = CustomBackupPath;
+        }
+    }
+
+    private bool CanProceed() =>
+        CurrentStep switch
+        {
+            1 => !string.IsNullOrWhiteSpace(Model.Os),
+            2 => !string.IsNullOrWhiteSpace(Model.BackupPath),
+            3 => !string.IsNullOrWhiteSpace(Model.ProjectPath),
+            4 => !string.IsNullOrWhiteSpace(Model.Username) && !string.IsNullOrWhiteSpace(Model.Password),
+            _ => true
+        };
+
+    private string BuildDownloadHref()
+    {
+        var builder = new StringBuilder();
+        var baseUri = new Uri(Navigation.Uri).GetLeftPart(UriPartial.Authority);
+        var clientZipUrl = $"{baseUri}/download/client.zip";
+        var serverHubUrl = $"{baseUri}/backupHub";
+        var frequencyMinutes = ToFrequencyMinutes(Model.BackupFrequency);
+        var installScript = BuildPowerShellInstallScript(
+            clientZipUrl,
+            serverHubUrl,
+            Model.ProjectPath,
+            Model.BackupPath,
+            Model.Username,
+            Model.Password,
+            frequencyMinutes,
+            Model.AutoStart);
+        var installScriptBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(installScript));
+        var scriptChunks = SplitByLength(installScriptBase64, 120);
+
+        builder.AppendLine("@echo off");
+        builder.AppendLine("setlocal EnableExtensions");
+        builder.AppendLine("chcp 65001>nul");
+        builder.AppendLine($"echo AutoFileBackup One-Click Installer {DateTime.Now:yyyyMMddHHmmss}");
+        builder.AppendLine("set \"PS1_PATH=%TEMP%\\AutoFileBackup_Install_%RANDOM%.ps1\"");
+        builder.AppendLine("set \"B64_PATH=%TEMP%\\AutoFileBackup_Install_%RANDOM%.b64\"");
+        builder.AppendLine("if exist \"%PS1_PATH%\" del /f /q \"%PS1_PATH%\" >nul 2>&1");
+        builder.AppendLine("if exist \"%B64_PATH%\" del /f /q \"%B64_PATH%\" >nul 2>&1");
+        for (var i = 0; i < scriptChunks.Count; i++)
+        {
+            var redirect = i == 0 ? ">" : ">>";
+            builder.AppendLine($"{redirect} \"%B64_PATH%\" echo {scriptChunks[i]}");
+        }
+        builder.AppendLine("powershell -NoProfile -ExecutionPolicy Bypass -Command \"$ErrorActionPreference='Stop'; $b64=[System.IO.File]::ReadAllText($env:B64_PATH); [System.IO.File]::WriteAllBytes($env:PS1_PATH,[System.Convert]::FromBase64String($b64))\"");
+        builder.AppendLine("if errorlevel 1 goto :fail");
+        builder.AppendLine("powershell -NoProfile -ExecutionPolicy Bypass -File \"%PS1_PATH%\"");
+        builder.AppendLine("set \"EC=%ERRORLEVEL%\"");
+        builder.AppendLine("del /f /q \"%PS1_PATH%\" >nul 2>&1");
+        builder.AppendLine("del /f /q \"%B64_PATH%\" >nul 2>&1");
+        builder.AppendLine("echo Client folder: %USERPROFILE%\\Downloads\\AutoFileBackupClient\\app");
+        builder.AppendLine("if not \"%EC%\"==\"0\" echo [ERROR] Install failed.");
+        builder.AppendLine("echo Press any key to close...");
+        builder.AppendLine("pause >nul");
+        builder.AppendLine("exit /b %EC%");
+        builder.AppendLine(":fail");
+        builder.AppendLine("echo [ERROR] Failed to prepare installer script.");
+        builder.AppendLine("pause");
+        builder.AppendLine("exit /b 1");
+        return "data:text/plain;charset=utf-8," + Uri.EscapeDataString(builder.ToString());
+    }
+
+    private static string BuildPowerShellInstallScript(
+        string clientZipUrl,
+        string serverHubUrl,
+        string sourcePath,
+        string destinationPath,
+        string username,
+        string password,
+        int frequencyMinutes,
+        bool autoStart)
+    {
+        var clientZipUrlBase64 = ToBase64Utf8(clientZipUrl);
+        var serverHubUrlBase64 = ToBase64Utf8(serverHubUrl);
+        var sourcePathBase64 = ToBase64Utf8(sourcePath);
+        var destinationPathBase64 = ToBase64Utf8(destinationPath);
+        var usernameBase64 = ToBase64Utf8(username);
+        var passwordBase64 = ToBase64Utf8(password);
+        var script = new StringBuilder();
+        script.AppendLine("$ErrorActionPreference='Stop'");
+        script.AppendLine("[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12");
+        script.AppendLine("$utf8=[System.Text.Encoding]::UTF8");
+        script.AppendLine($"$clientZipUrl=$utf8.GetString([Convert]::FromBase64String('{clientZipUrlBase64}'))");
+        script.AppendLine($"$serverHubUrl=$utf8.GetString([Convert]::FromBase64String('{serverHubUrlBase64}'))");
+        script.AppendLine($"$sourcePath=$utf8.GetString([Convert]::FromBase64String('{sourcePathBase64}'))");
+        script.AppendLine($"$destinationPath=$utf8.GetString([Convert]::FromBase64String('{destinationPathBase64}'))");
+        script.AppendLine($"$username=$utf8.GetString([Convert]::FromBase64String('{usernameBase64}'))");
+        script.AppendLine($"$password=$utf8.GetString([Convert]::FromBase64String('{passwordBase64}'))");
+        script.AppendLine("$downloadRoot=Join-Path $env:USERPROFILE 'Downloads\\AutoFileBackupClient'");
+        script.AppendLine("$zipPath=Join-Path $downloadRoot 'client.zip'");
+        script.AppendLine("$extractPath=Join-Path $downloadRoot 'app'");
+        script.AppendLine("Write-Host '[1/5] Create download folder...'");
+        script.AppendLine("$null=New-Item -ItemType Directory -Force -Path $downloadRoot");
+        script.AppendLine("Write-Host '[2/5] Download client package...'");
+        script.AppendLine("Invoke-WebRequest -Uri $clientZipUrl -OutFile $zipPath -UseBasicParsing");
+        script.AppendLine("Write-Host '[3/5] Extract package...'");
+        script.AppendLine("if (Test-Path $extractPath) { Remove-Item -Recurse -Force $extractPath }");
+        script.AppendLine("Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force");
+        script.AppendLine("Write-Host '[4/5] Write config...'");
+        script.AppendLine("$config=[ordered]@{");
+        script.AppendLine("  SourcePath=$destinationPath");
+        script.AppendLine("  DestinationPath=$sourcePath");
+        script.AppendLine("  SourceType=1");
+        script.AppendLine("  Username=$username");
+        script.AppendLine("  Password=$password");
+        script.AppendLine($"  FrequencyMinutes={frequencyMinutes}");
+        script.AppendLine("  Incremental=$true");
+        script.AppendLine($"  AutoStart={(autoStart ? "$true" : "$false")}");
+        script.AppendLine("  Language='en-US'");
+        script.AppendLine("  AllowRemoteControl=$true");
+        script.AppendLine("  RemoteStreamFps=10");
+        script.AppendLine("  RemoteStreamJpegQuality=60");
+        script.AppendLine("  RemoteStreamMonitorIndex=0");
+        script.AppendLine("  ServerUrl=$serverHubUrl");
+        script.AppendLine("}");
+        script.AppendLine("$json=ConvertTo-Json -InputObject $config -Depth 6");
+        script.AppendLine("[System.IO.File]::WriteAllText((Join-Path $extractPath 'config.json'), $json, [System.Text.UTF8Encoding]::new($true))");
+        script.AppendLine("$exePath=Join-Path $extractPath 'AutoFileBackup.exe'");
+        script.AppendLine("if (!(Test-Path $exePath)) { throw 'AutoFileBackup.exe not found in package.' }");
+        script.AppendLine("Write-Host '[5/5] Start client...'");
+        script.AppendLine("Start-Process -FilePath $exePath -WorkingDirectory $extractPath -WindowStyle Minimized");
+        script.AppendLine("Start-Sleep -Seconds 2");
+        script.AppendLine("if (-not (Get-Process -Name 'AutoFileBackup' -ErrorAction SilentlyContinue)) { throw 'AutoFileBackup process not detected after startup.' }");
+        script.AppendLine("Write-Host 'Completed: config saved, client downloaded and started.'");
+        script.AppendLine("exit 0");
+        return script.ToString();
+    }
+
+    private static string ToBase64Utf8(string value) =>
+        Convert.ToBase64String(Encoding.UTF8.GetBytes(value ?? string.Empty));
+
+    private static List<string> SplitByLength(string input, int chunkSize)
+    {
+        var chunks = new List<string>();
+        for (var i = 0; i < input.Length; i += chunkSize)
+        {
+            var length = Math.Min(chunkSize, input.Length - i);
+            chunks.Add(input.Substring(i, length));
+        }
+
+        return chunks;
+    }
+
+    private static int ToFrequencyMinutes(string value) =>
+        value switch
+        {
+            "hourly" => 60,
+            "daily" => 1440,
+            "weekly" => 10080,
+            "monthly" => 43200,
+            _ => 1440
+        };
+
+    private static string EscapePowerShellSingleQuoted(string? value) =>
+        (value ?? string.Empty).Replace("'", "''");
+
+    private static string GetOptionLabel(IEnumerable<InstallOption> options, string value)
+    {
+        var item = options.FirstOrDefault(x => x.Value == value);
+        return item?.Label ?? value;
+    }
+
+    private static string StepIcon(int step) =>
+        step switch
+        {
+            1 => "🖥️",
+            2 => "💾",
+            3 => "📁",
+            4 => "🔐",
+            5 => "✅",
+            _ => "🧩"
+        };
+
+    private void Reset()
+    {
+        CurrentStep = 1;
+        BackupPathChoice = string.Empty;
+        CustomBackupPath = string.Empty;
+        Model = new InstallWizardModel
+        {
+            Os = string.Empty,
+            BackupPath = string.Empty,
+            ProjectPath = @"\\10.1.8.200\mes_data$\NE11",
+            Username = string.Empty,
+            Password = string.Empty,
+            BackupFrequency = "daily",
+            AutoStart = false
+        };
+    }
+
+    private sealed class InstallWizardModel
+    {
+        public string Os { get; set; } = string.Empty;
+        public string BackupPath { get; set; } = string.Empty;
+        public string ProjectPath { get; set; } = string.Empty;
+        public string Username { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public string BackupFrequency { get; set; } = "daily";
+        public bool AutoStart { get; set; }
+    }
+
+    private sealed record InstallOption(string Value, string Label, string Icon);
+}

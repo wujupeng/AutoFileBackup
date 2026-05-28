@@ -2,7 +2,7 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
-using CiiSysBkTool.Shared;
+using AutoFileSystem.Shared;
 
 namespace AutoFileBackup
 {

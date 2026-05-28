@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <Version>2.3.3</Version>
+    <Authors>Hunt</Authors>
+    <Company>Cii</Company>
+    <Description>Contact: admin@cii.sh.cn</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AutoFileSystem.Shared.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,11 +1,11 @@
 # Unified Client Build Script
-# Builds AutoFileBackup for Windows (x86/x64 compatible) and CiiSysBkTool.Agent for Linux/macOS
+# Builds AutoFileBackup for Windows (x86/x64 compatible) and AutoFileSystem.Agent for Linux/macOS
 
 $ErrorActionPreference = "Stop"
 
 $workspace = "d:\DEV\ciisysbktool"
 $outputDir = "$workspace\Releases"
-$versionFile = "$workspace\CiiSysBkTool.Server\version.txt"
+$versionFile = "$workspace\AutoFileSystem.Server\version.txt"
 $version = "2.3.1"
 if (Test-Path $versionFile) { $version = (Get-Content $versionFile -Raw).Trim() }
 
@@ -42,7 +42,7 @@ Compress-Archive -Path "$outputDir\Windows_Client\*" -DestinationPath "$outputDi
 Write-Host "Building Linux Agent..." -ForegroundColor Cyan
 
 # 2. Build Linux Agent
-dotnet publish "$workspace\CiiSysBkTool.Agent\CiiSysBkTool.Agent.csproj" `
+dotnet publish "$workspace\AutoFileSystem.Agent\AutoFileSystem.Agent.csproj" `
     -c Release `
     -r linux-x64 `
     --self-contained true `
@@ -50,12 +50,12 @@ dotnet publish "$workspace\CiiSysBkTool.Agent\CiiSysBkTool.Agent.csproj" `
     -p:PublishSingleFile=true `
     -p:Version=$version
 
-Compress-Archive -Path "$outputDir\Linux_Agent\*" -DestinationPath "$outputDir\CiiSysBkTool_Agent_Linux_$version.zip"
+Compress-Archive -Path "$outputDir\Linux_Agent\*" -DestinationPath "$outputDir\AutoFileSystem_Agent_Linux_$version.zip"
 
 Write-Host "Building macOS Agent..." -ForegroundColor Cyan
 
 # 3. Build macOS Agent
-dotnet publish "$workspace\CiiSysBkTool.Agent\CiiSysBkTool.Agent.csproj" `
+dotnet publish "$workspace\AutoFileSystem.Agent\AutoFileSystem.Agent.csproj" `
     -c Release `
     -r osx-x64 `
     --self-contained true `
@@ -63,7 +63,7 @@ dotnet publish "$workspace\CiiSysBkTool.Agent\CiiSysBkTool.Agent.csproj" `
     -p:PublishSingleFile=true `
     -p:Version=$version
 
-Compress-Archive -Path "$outputDir\macOS_Agent\*" -DestinationPath "$outputDir\CiiSysBkTool_Agent_macOS_$version.zip"
+Compress-Archive -Path "$outputDir\macOS_Agent\*" -DestinationPath "$outputDir\AutoFileSystem_Agent_macOS_$version.zip"
 
 # 4. Generate Metadata
 $checksums = @()
@@ -90,7 +90,7 @@ if ([string]::IsNullOrWhiteSpace($releaseNotes)) {
 
 ## Installation
 - Windows: Extract zip and run Launcher.bat or AutoFileBackup.exe.
-- Linux: Extract, chmod +x CiiSysBkTool.Agent, run ./CiiSysBkTool.Agent
+- Linux: Extract, chmod +x AutoFileSystem.Agent, run ./AutoFileSystem.Agent
 "@
 }
 Set-Content "$outputDir\release_notes.md" $releaseNotes

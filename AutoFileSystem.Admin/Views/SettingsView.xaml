@@ -1,0 +1,291 @@
+<UserControl x:Class="AutoFileSystem.Admin.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="1200" d:DesignWidth="800">
+    <UserControl.Resources>
+        <Style TargetType="TextBlock" x:Key="SectionHeader">
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Margin" Value="0,20,0,5"/>
+        </Style>
+
+        <Style TargetType="TextBlock" x:Key="DescriptionText">
+            <Setter Property="Foreground" Value="#666"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <Style TargetType="Border" x:Key="SectionBorder">
+            <Setter Property="BorderBrush" Value="#E5E7EB"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Padding" Value="0,20"/>
+        </Style>
+
+        <Style TargetType="Button" x:Key="ActionBtn">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E5E7EB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="40">
+            <TextBlock Text="设置" FontSize="24" FontWeight="Bold" Margin="0,0,0,5"/>
+            <TextBlock Text="配置你的备份设置。" Foreground="#666" Margin="0,0,0,30"/>
+
+            <!-- Connect to Console -->
+            <Border Style="{StaticResource SectionBorder}">
+                <DockPanel>
+                    <StackPanel>
+                        <TextBlock Text="Connect to console" FontWeight="Bold"/>
+                        <TextBlock Text="Connected to console" Foreground="#666"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Button Content="Disable console connection" Background="#1F2937" Foreground="White" Padding="15,8" BorderThickness="0" Margin="0,0,10,0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                        <TextBlock Text="Reporting configured by server" Foreground="#3B82F6" VerticalAlignment="Center" Cursor="Hand"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Configure Console Control -->
+            <Border Style="{StaticResource SectionBorder}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Configure console control" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="You can control various settings for the remote console connection." Style="{StaticResource DescriptionText}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <CheckBox Content="Remote control enabled" IsChecked="True" Margin="0,0,0,10"/>
+                        <CheckBox Content="Console connection status is visible" IsChecked="True"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Theme Color -->
+            <Border Style="{StaticResource SectionBorder}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="主题颜色" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="自定义你的应用主题" Style="{StaticResource DescriptionText}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <!-- Light Theme Preview -->
+                        <Border Width="120" Height="80" BorderBrush="#3B82F6" BorderThickness="2" CornerRadius="6" Margin="0,0,10,0" Background="#F3F4F6">
+                            <Grid>
+                                <Border Width="30" HorizontalAlignment="Left" Background="White" CornerRadius="6,0,0,6"/>
+                                <Border Height="20" VerticalAlignment="Top" Margin="35,10,10,0" Background="White" CornerRadius="2"/>
+                                <Border Height="40" VerticalAlignment="Top" Margin="35,35,10,0" Background="White" CornerRadius="2"/>
+                            </Grid>
+                        </Border>
+                        <!-- Dark Theme Preview -->
+                        <Border Width="120" Height="80" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Background="#1F2937">
+                            <Grid>
+                                <Border Width="30" HorizontalAlignment="Left" Background="#374151" CornerRadius="6,0,0,6"/>
+                                <Border Height="20" VerticalAlignment="Top" Margin="35,10,10,0" Background="#374151" CornerRadius="2"/>
+                                <Border Height="40" VerticalAlignment="Top" Margin="35,35,10,0" Background="#374151" CornerRadius="2"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Password -->
+            <Border Style="{StaticResource SectionBorder}">
+                <DockPanel>
+                    <StackPanel>
+                        <TextBlock Text="密码" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="更改服务器的密码" Style="{StaticResource DescriptionText}"/>
+                    </StackPanel>
+                    <Button Content="更改密码" DockPanel.Dock="Right" Style="{StaticResource ActionBtn}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <!-- Language -->
+            <Border Style="{StaticResource SectionBorder}">
+                <DockPanel>
+                    <StackPanel>
+                        <TextBlock Text="语言" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="选择平台所使用的语言" Style="{StaticResource DescriptionText}"/>
+                    </StackPanel>
+                    <ComboBox DockPanel.Dock="Right" Width="200" VerticalAlignment="Center" SelectedIndex="0">
+                        <ComboBoxItem Content="Chinese (zh-CN)"/>
+                        <ComboBoxItem Content="English"/>
+                    </ComboBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Legacy Interface -->
+            <Border Style="{StaticResource SectionBorder}">
+                <DockPanel>
+                    <StackPanel>
+                        <TextBlock Text="Use legacy interface" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="Use the old user interface, not recommended" Style="{StaticResource DescriptionText}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <Button Content="Open legacy UI" Style="{StaticResource ActionBtn}" Margin="0,0,10,0"/>
+                        <Button Content="Default is current UI" Background="#F3F4F6" BorderThickness="0" Padding="10,5">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Remote Access -->
+            <Border Style="{StaticResource SectionBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="允许远程访问 (需要重启)" FontWeight="Bold" Margin="0,0,0,5"/>
+                            <TextBlock Text="允许远程访问后，服务将监听并允许来自任何网络接口的请求。" Style="{StaticResource DescriptionText}"/>
+                        </StackPanel>
+                        <CheckBox Content="允许远程访问" DockPanel.Dock="Right" VerticalAlignment="Top"/>
+                    </DockPanel>
+                    
+                    <TextBlock Text="允许的主机名" FontWeight="Bold" Margin="0,0,0,5"/>
+                    <TextBox Padding="5" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,0,0,10"/>
+                    
+                    <Border Background="#F3F4F6" Padding="10" CornerRadius="4" Margin="0,0,0,10">
+                        <TextBlock Text="ⓘ 为了防止基于 DNS 的攻击，Duplicati 将仅允许此处列出的主机名访问..." TextWrapping="Wrap" Foreground="#555" FontSize="12"/>
+                    </Border>
+                    
+                    <Button Content="更新允许的主机名" Background="#3B82F6" Foreground="White" BorderThickness="0" Padding="10,8" HorizontalAlignment="Left">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <!-- Tray Icon -->
+            <Border Style="{StaticResource SectionBorder}">
+                <DockPanel>
+                    <StackPanel MaxWidth="600">
+                        <TextBlock Text="防止托盘图标自动登录" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="默认情况下，托盘图标将使用令牌直接打开用户界面..." Style="{StaticResource DescriptionText}"/>
+                    </StackPanel>
+                    <CheckBox Content="防止托盘图标自动登录" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <!-- Update Channel -->
+            <Border Style="{StaticResource SectionBorder}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="更新渠道" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="Installed version: 2.2.1" Foreground="#666" FontSize="12"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <RadioButton Content="默认 (Stable)" IsChecked="True" GroupName="Channel" Margin="0,0,0,5"/>
+                        <TextBlock Text="与安装的来源渠道一致: stable" Foreground="#888" FontSize="11" Margin="20,0,0,10"/>
+                        
+                        <RadioButton Content="Stable" GroupName="Channel" Margin="0,0,0,5"/>
+                        <RadioButton Content="Beta" GroupName="Channel" Margin="0,0,0,5"/>
+                        <RadioButton Content="Experimental" GroupName="Channel" Margin="0,0,0,5"/>
+                        <RadioButton Content="Canary" GroupName="Channel"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Startup Pause -->
+            <Border Style="{StaticResource SectionBorder}">
+                <DockPanel>
+                    <StackPanel>
+                        <TextBlock Text="开机或休眠后暂停" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="Duplicati 将在启动后暂停一段时间..." Style="{StaticResource DescriptionText}"/>
+                    </StackPanel>
+                    <ComboBox DockPanel.Dock="Right" Width="100" VerticalAlignment="Center" SelectedIndex="0">
+                        <ComboBoxItem Content="无"/>
+                        <ComboBoxItem Content="15 秒"/>
+                        <ComboBoxItem Content="30 秒"/>
+                    </ComboBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Usage Statistics -->
+            <Border Style="{StaticResource SectionBorder}">
+                <DockPanel>
+                    <StackPanel MaxWidth="500">
+                        <TextBlock Text="使用情况统计" FontWeight="Bold" Margin="0,0,0,5"/>
+                        <TextBlock Text="使用情况统计有助于我们提升用户体验..." Style="{StaticResource DescriptionText}"/>
+                    </StackPanel>
+                    <ComboBox DockPanel.Dock="Right" Width="200" VerticalAlignment="Center" SelectedIndex="0">
+                        <ComboBoxItem Content="System default (Information)"/>
+                        <ComboBoxItem Content="None"/>
+                    </ComboBox>
+                </DockPanel>
+            </Border>
+
+            <!-- Advanced Options -->
+            <Border Style="{StaticResource SectionBorder}" BorderThickness="0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,20">
+                        <TextBlock Text="高级选项" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <Button Content="保存设置" Background="#3B82F6" Foreground="White" BorderThickness="0" Padding="15,8" DockPanel.Dock="Right">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DockPanel>
+
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock Text="高级选项" FontWeight="Bold"/>
+                        <Button Content="添加高级选项 +" DockPanel.Dock="Right" Style="{StaticResource ActionBtn}"/>
+                    </DockPanel>
+
+                    <Border Background="#F9FAFB" CornerRadius="8" Padding="40" Margin="0,0,0,30">
+                        <TextBlock Text="Add a setting above to get started." Foreground="#888" HorizontalAlignment="Center"/>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -20,15 +20,16 @@ namespace AutoFileBackup
 
             if (string.IsNullOrEmpty(remoteUnc)) return false;
 
-            // If no credentials, just try to access (or it's local)
             if (string.IsNullOrEmpty(username)) return true;
+
+            var shareRoot = ExtractShareRoot(remoteUnc);
 
             var netResource = new NetResource
             {
                 Scope = ResourceScope.GlobalNetwork,
                 ResourceType = ResourceType.Disk,
                 DisplayType = ResourceDisplaytype.Share,
-                RemoteName = remoteUnc
+                RemoteName = shareRoot
             };
 
             int result = WNetAddConnection2(netResource, password, username, 0);
@@ -61,7 +62,8 @@ namespace AutoFileBackup
         {
             if (_connected && !string.IsNullOrEmpty(_remoteUncName))
             {
-                WNetCancelConnection2(_remoteUncName, 0, true);
+                var shareRoot = ExtractShareRoot(_remoteUncName);
+                WNetCancelConnection2(shareRoot, 0, true);
                 _connected = false;
             }
         }
@@ -121,6 +123,22 @@ namespace AutoFileBackup
             Directory = 0x09,
             Tree = 0x0a,
             Ndscontainer = 0x0b
+        }
+
+        /// <summary>
+        /// Extracts the share root from a UNC path: \\server\share\sub\dir → \\server\share
+        /// </summary>
+        private static string ExtractShareRoot(string uncPath)
+        {
+            if (string.IsNullOrEmpty(uncPath) || !uncPath.StartsWith(@"\\")) 
+                return uncPath;
+
+            var parts = uncPath.Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2)
+            {
+                return $@"\\{parts[0]}\{parts[1]}";
+            }
+            return uncPath;
         }
     }
 }

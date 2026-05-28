@@ -1,5 +1,5 @@
 # Server Deployment Script
-$versionFile = ".\CiiSysBkTool.Server\version.txt"
+$versionFile = ".\AutoFileSystem.Server\version.txt"
 $version = "2.2.4"
 if (Test-Path $versionFile) { $version = (Get-Content $versionFile -Raw).Trim() }
 $serverIp = if ([string]::IsNullOrWhiteSpace($env:DEPLOY_SERVER_IP)) { "your-server-ip" } else { $env:DEPLOY_SERVER_IP }
@@ -40,7 +40,7 @@ Write-Host ">> Client SHA256: $hashStr"
 
 # 5. Build Server (Linux x64)
 Write-Host ">> Building Server (linux-x64)..."
-dotnet publish ".\CiiSysBkTool.Server\CiiSysBkTool.Server.csproj" -c Release -r linux-x64 --self-contained true -o "$releaseVerDir\Server"
+dotnet publish ".\AutoFileSystem.Server\AutoFileSystem.Server.csproj" -c Release -r linux-x64 --self-contained true -o "$releaseVerDir\Server"
 if ($LASTEXITCODE -ne 0) { Write-Error "Server Build Failed"; exit 1 }
 
 # 6. Copy Client Artifacts to Server wwwroot
@@ -258,16 +258,16 @@ sleep 2
 $SUDO systemctl kill --signal=SIGKILL autofilebackup || true
 $SUDO systemctl kill --signal=SIGKILL ciisysbktool || true
 $SUDO systemctl kill --signal=SIGKILL ciisysbktool-server || true
-$SUDO pkill -f CiiSysBkTool.Server || true
+$SUDO pkill -f AutoFileSystem.Server || true
 for i in {1..10}; do
-    if pgrep -f CiiSysBkTool.Server >/dev/null; then
+    if pgrep -f AutoFileSystem.Server >/dev/null; then
         sleep 1
     else
         break
     fi
 done
-if pgrep -f CiiSysBkTool.Server >/dev/null; then
-    $SUDO pkill -9 -f CiiSysBkTool.Server || true
+if pgrep -f AutoFileSystem.Server >/dev/null; then
+    $SUDO pkill -9 -f AutoFileSystem.Server || true
 fi
 sleep 1
 
@@ -283,7 +283,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=$APP_DIR
-ExecStart=$APP_DIR/CiiSysBkTool.Server
+ExecStart=$APP_DIR/AutoFileSystem.Server
 Restart=always
 RestartSec=10
 SyslogIdentifier=autofilebackup
@@ -301,9 +301,9 @@ $SUDO systemctl enable autofilebackup
 # 3. Update Files
 echo ">> Updating files..."
 # Files should be uploaded to /tmp/deployment by the caller
-$SUDO rm -f "$APP_DIR/CiiSysBkTool.Server" || true
+$SUDO rm -f "$APP_DIR/AutoFileSystem.Server" || true
 cp -r /tmp/deployment/. "$APP_DIR/"
-chmod +x "$APP_DIR/CiiSysBkTool.Server"
+chmod +x "$APP_DIR/AutoFileSystem.Server"
 # Ensure wwwroot permissions
 chmod -R 755 "$APP_DIR/wwwroot"
 

@@ -1,5 +1,5 @@
 # AutoFileBackup Client Build Script
-$versionFile = ".\CiiSysBkTool.Server\version.txt"
+$versionFile = ".\AutoFileSystem.Server\version.txt"
 $version = "2.2.3"
 if (Test-Path $versionFile) { $version = (Get-Content $versionFile -Raw).Trim() }
 $build = Get-Date -Format "yyyyMMdd.1"

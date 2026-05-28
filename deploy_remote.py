@@ -113,9 +113,9 @@ def main():
             f"if command -v sudo >/dev/null 2>&1; then "
             f"echo '{PASSWORD}' | sudo -S /usr/sbin/ufw allow 35000/tcp; "
             f"echo '{PASSWORD}' | sudo -S rsync -a --delete {REMOTE_TEMP_DIR}/ {APP_DIR}/; "
-            f"echo '{PASSWORD}' | sudo -S chmod +x {APP_DIR}/CiiSysBkTool.Server; "
+            f"echo '{PASSWORD}' | sudo -S chmod +x {APP_DIR}/AutoFileSystem.Server; "
             f"echo '{PASSWORD}' | sudo -S systemctl restart autofilebackup; "
-            f"else echo '{PASSWORD}' | su -c '/usr/sbin/ufw allow 35000/tcp && rsync -a --delete {REMOTE_TEMP_DIR}/ {APP_DIR}/ && chmod +x {APP_DIR}/CiiSysBkTool.Server && systemctl restart autofilebackup'; fi"
+            f"else echo '{PASSWORD}' | su -c '/usr/sbin/ufw allow 35000/tcp && rsync -a --delete {REMOTE_TEMP_DIR}/ {APP_DIR}/ && chmod +x {APP_DIR}/AutoFileSystem.Server && systemctl restart autofilebackup'; fi"
         )
         stdin, stdout, stderr = ssh.exec_command(post_cmd, get_pty=True)
         stdin.write(PASSWORD + "\n")

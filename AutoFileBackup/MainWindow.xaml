@@ -133,8 +133,22 @@
             <PasswordBox Grid.Column="3" Name="TxtPass" Margin="5,0" Background="#333" Foreground="White" BorderBrush="#555"/>
         </Grid>
 
+        <!-- Source Auth (for source UNC paths that need different credentials) -->
+        <Grid Grid.Row="5" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="100"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="100"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Name="LblSrcUser" Text="Src User:" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" Name="TxtSrcUser" Margin="5,0"/>
+            <TextBlock Grid.Column="2" Name="LblSrcPass" Text="Src Pass:" VerticalAlignment="Center" Margin="10,0,0,0"/>
+            <PasswordBox Grid.Column="3" Name="TxtSrcPass" Margin="5,0" Background="#333" Foreground="White" BorderBrush="#555"/>
+        </Grid>
+
         <!-- Frequency -->
-        <Grid Grid.Row="5" Margin="0,0,0,20">
+        <Grid Grid.Row="6" Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="100"/>
                 <ColumnDefinition Width="*"/>
@@ -150,23 +164,25 @@
         </Grid>
 
         <!-- Options -->
-        <Grid Grid.Row="6" Margin="0,0,0,20">
+        <Grid Grid.Row="7" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <CheckBox Grid.Column="0" Name="ChkIncremental" Content="Incremental Backup" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="100,0,0,0"/>
-            <CheckBox Grid.Column="1" Name="ChkAutoStart" Content="Run on Startup" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,20,0" Checked="ChkAutoStart_Checked" Unchecked="ChkAutoStart_Unchecked"/>
+            <CheckBox Grid.Column="1" Name="ChkEcoMode" Content="🔋 Eco Mode" Foreground="#FFD700" VerticalAlignment="Center" HorizontalAlignment="Center" ToolTip="Low resource mode for 4GB RAM / 10Mbps networks: 1 worker, 5min scan interval, 256KB buffer"/>
+            <CheckBox Grid.Column="2" Name="ChkAutoStart" Content="Run on Startup" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,20,0" Checked="ChkAutoStart_Checked" Unchecked="ChkAutoStart_Unchecked"/>
         </Grid>
 
         <!-- Buttons -->
-        <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20">
+        <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20">
             <Button Name="BtnStart" Content="Start Plan" Width="120" Height="35" Background="#4CAF50" Click="BtnStart_Click" Margin="0,0,20,0"/>
             <Button Name="BtnStop" Content="Stop" Width="120" Height="35" Background="#f44336" Click="BtnStop_Click" IsEnabled="False"/>
         </StackPanel>
 
         <!-- Log -->
-        <TextBlock Grid.Row="8" Name="LblLog" Text="Activity Log:" Margin="0,0,0,5"/>
+        <TextBlock Grid.Row="9" Name="LblLog" Text="Activity Log:" Margin="0,0,0,5"/>
         <TextBox Grid.Row="9" Name="TxtLog" Margin="0,0,0,0" IsReadOnly="True" VerticalScrollBarVisibility="Auto" FontFamily="Consolas"/>
         
     </Grid>
